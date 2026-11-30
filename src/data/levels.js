@@ -1320,7 +1320,7 @@ const LEVELS = [
         ],
         "story": {
           "rahasia": "penumpang yang menyembunyikan identitas.",
-          "alibi": "menunggu di ruang tunggu.",
+          "alibi": "Ratih mengaku sedang sendirian saat itu.",
           "pengecoh": null
         }
       },
