@@ -3720,7 +3720,7 @@ const LEVELS = [
         ],
         "story": {
           "rahasia": "pembeli tetap yang berutang rokok.",
-          "alibi": "duduk di bangku depan.",
+          "alibi": "Ujang mengaku duduk tenang sepanjang acara.",
           "pengecoh": "membawa buku catatan utang."
         }
       },
