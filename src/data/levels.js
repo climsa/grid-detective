@@ -112,7 +112,7 @@ const LEVELS = [
       'GGGGTTT',
     ],
     roomInfo:{L:{name:'Lobi',floor:'marble'},R:{name:'Ruang Pamer',floor:'lightwood'},A:{name:'Kantor Kurator',floor:'parquet'},K:{name:'Ruang Kain Langka',floor:'darkwood'},G:{name:'Gudang',floor:'concrete'},T:{name:'Teras',floor:'deck'}},
-    kinds:{resepsionis:{name:'meja resepsionis',emoji:'🛎️'},tanaman:{name:'tanaman',emoji:'🪴'},vas:{name:'vas antik',emoji:'🏺'},lukisan:{name:'lukisan',emoji:'🖼️'},patung:{name:'patung',emoji:'🗿'},bangku:{name:'bangku',emoji:'🪑',walkable:true,seat:true},mejakerja:{name:'meja kerja',emoji:'🖥️'},arsip:{name:'lemari arsip',emoji:'🗄️'},kursi:{name:'kursi',emoji:'🪑',walkable:true,seat:true},lampu:{name:'lampu',emoji:'💡'},etalase:{name:'etalase kaca',emoji:'🪟'},karpet:{name:'karpet',emoji:'🟥',walkable:true,rug:true},lemari:{name:'lemari',emoji:'🗄️'},jam:{name:'jam antik',emoji:'🕰️'},peti:{name:'peti kayu',emoji:'📦'},kardus:{name:'tumpukan kardus',emoji:'📦'},tangga:{name:'tangga',emoji:'🪜'},payungpantai:{name:'payung pantai',emoji:'⛱️'}},
+    kinds:{resepsionis:{name:'meja resepsionis',emoji:'🛎️'},tanaman:{name:'tanaman',emoji:'🪴'},vas:{name:'vas antik',emoji:'🏺'},lukisan:{name:'lukisan',emoji:'🖼️'},patung:{name:'patung',emoji:'🗿'},bangku:{name:'bangku',emoji:'🪑',walkable:true,seat:true},mejakerja:{name:'meja kerja',emoji:'🖥️'},arsip:{name:'lemari arsip',emoji:'🗄️'},kursi:{name:'kursi',emoji:'🪑',walkable:true,seat:true},lampu:{name:'lampu',emoji:'💡'},etalase:{name:'etalase kaca',emoji:'🪟'},karpet:{name:'karpet',emoji:'🟥',walkable:true,rug:true},lemari:{name:'lemari',emoji:'🗄️'},jam:{name:'jam antik',emoji:'🕰️'},peti:{name:'peti kayu',emoji:'📦'},kardus:{name:'tumpukan kardus',emoji:'📦'},tangga:{name:'tangga',emoji:'🪜'}},
     objects:[
       {kind:'resepsionis',r:0,c:0,w:2},
       {kind:'tanaman',r:1,c:0},
@@ -132,12 +132,12 @@ const LEVELS = [
       {kind:'peti',r:5,c:0,w:2},
       {kind:'kardus',r:5,c:2},
       {kind:'tangga',r:6,c:1},
-      {kind:'payungpantai',r:5,c:5},
+      {kind:'etalase',r:5,c:5},
       {kind:'tanaman',r:6,c:4},
       {kind:'bangku',r:6,c:6},
     ],
     people:[
-      {id:'arif',name:'Arif',role:'petugas label',avatar:'🧑‍💼',color:'#7fa7e6',clue:[{t:'beside',v:'payungpantai'}],story:{rahasia:'pernah memalsukan label kain.',alibi:'memeriksa label dan pencahayaan.',pengecoh:'menutup labelnya dengan tangan.'}},
+      {id:'arif',name:'Arif',role:'petugas label',avatar:'🧑‍💼',color:'#7fa7e6',clue:[{t:'beside',v:'etalase'}],story:{rahasia:'pernah memalsukan label kain.',alibi:'memeriksa label dan pencahayaan.',pengecoh:'menutup labelnya dengan tangan.'}},
       {id:'sri',name:'Mbak Sri',role:'pewaris kain',avatar:'👩‍🎤',color:'#f29ac4',clue:[{t:'room',v:'K'}],story:{rahasia:'pewaris sah kain tua itu.',alibi:'menyambut tamu yang datang lebih awal.',pengecoh:null}},
       {id:'rina',name:'Rina',role:'wartawan',avatar:'👩‍💻',color:'#c69be8',clue:[{t:'col',v:2}],story:{rahasia:'ingin menulis berita tentang tiruan kain.',alibi:'wawancara dengan perajin.',pengecoh:null}},
       {id:'tuantan',name:'Tuan Tan',role:'kolektor',avatar:'👴',color:'#e5c55a',clue:[{t:'col',v:0}],story:{rahasia:'kolektor yang membeli kain tanpa surat.',alibi:'mengamati koleksi sendirian.',pengecoh:null}},
