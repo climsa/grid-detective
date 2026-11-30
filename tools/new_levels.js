@@ -88,7 +88,7 @@ module.exports = [
 },
 {
   id:'joglo-lurah', title:'Malam Pusaka di Rumah Joglo', location:'Rumah Joglo Keluarga Hadi, Solo',
-  intro:'Selepas pagelaran wayang, Eyang Kusno ditemukan tak bernyawa dan keris pusaka keluarga menghilang. Delapan orang masih berada di kompleks rumah.',
+  intro:'Selepas pagelaran wayang, Pak Kusno ditemukan tak bernyawa dan keris pusaka keluarga menghilang. Delapan orang masih berada di kompleks rumah.',
   rooms:['TTTTTTTTT','TPPPPPPGG','TPPPPPPGG','TPPPPPPGG','DDDDDWWGG','DDDDDWWWW','DDDDDWWWW','BBDDDWWWW','BBBBBBBBB'],
   roomInfo:{T:{name:'Taman Depan',floor:'grass'},P:{name:'Pendopo',floor:'marble'},G:{name:'Gandok',floor:'lightwood'},D:{name:'Dalem',floor:'darkwood'},W:{name:'Pawon',floor:'terracotta'},B:{name:'Taman Belakang',floor:'grass2'}},
   kinds:{
@@ -115,7 +115,7 @@ module.exports = [
     {id:'ratih',name:'Ratih',role:'menantu',avatar:'👩',color:'#c69be8'},
     {id:'parjo',name:'Pak Parjo',role:'abdi dalem',avatar:'👨‍🌾',color:'#b7a27a'},
     {id:'herman',name:'Om Herman',role:'tamu dari kota',avatar:'🤵',color:'#9aa5b5'},
-    {id:'kusno',name:'Eyang Kusno',role:'korban',avatar:'👴',color:'#bdb5ab',victim:true}
+    {id:'kusno',name:'Pak Kusno',role:'korban',avatar:'👴',color:'#bdb5ab',victim:true}
   ]
 }
 ];
