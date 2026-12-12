@@ -69,3 +69,58 @@ function clueHTML(lv,p){
   });
   return 'berada '+parts.join(', ')+'.';
 }
+
+/* ---------- petunjuk bertahap (logika murni; dipakai ui.js dan dicek tools/check-hints.js) ----------
+   Semua petunjuk diturunkan dari solusi unik solver (sol.pos), jadi tidak pernah salah. Petunjuk = kumpulan kondisi
+   (bahasa clue yang sama: room/row/col/on/beside) yang benar untuk kotak jawaban. Tingkat awal selalu menyisakan
+   >= 2 kotak kandidat dan makin menyempit; tingkat terakhir adalah kotak pasti.
+   Tingkat 1: kondisi umum (utamanya ruangan). Tingkat 2 (bila ada): tambah satu kondisi, kandidat tetap >= 2. Terakhir: kotak. */
+function hintCells(b,conds){ // kotak yang bisa ditempati dan memenuhi semua kondisi
+  const out=[];
+  for(let r=0;r<b.R;r++)for(let c=0;c<b.C;c++)if(b.walkable(b.cells[r][c])&&conds.every(k=>condOk(b,k,r,c)))out.push([r,c]);
+  return out;
+}
+function hintCondText(lv,k){
+  switch(k.t){
+    case 'room':return 'di '+lv.roomInfo[k.v].name;
+    case 'row':return 'pada baris ke-'+(k.v+1);
+    case 'col':return 'pada kolom ke-'+(k.v+1);
+    case 'on':return lv.kinds[k.v].seat?'duduk di '+lv.kinds[k.v].name:'di atas '+lv.kinds[k.v].name;
+    case 'beside':return 'di samping '+lv.kinds[k.v].name;
+  }
+  return '';
+}
+function hintTarget(lv,sol,pos){ // karakter pertama yang belum di tempat yang benar; undefined bila semua benar
+  return lv.people.find(p=>{const q=pos[p.id],s=sol.pos[p.id];return !q||q[0]!==s[0]||q[1]!==s[1];});
+}
+function hintList(lv,sol,id){ // semua tingkat petunjuk untuk satu karakter, dari umum ke kotak pasti
+  const b=buildBoard(lv),p=lv.people.find(x=>x.id===id),[r,c]=sol.pos[id],cell=b.cells[r][c];
+  const all=[{t:'room',v:cell.room},{t:'row',v:r},{t:'col',v:c}];
+  for(const k of Object.keys(lv.kinds)){
+    if(condOk(b,{t:'on',v:k},r,c))all.push({t:'on',v:k});
+    if(!lv.kinds[k].walkable&&condOk(b,{t:'beside',v:k},r,c))all.push({t:'beside',v:k});
+  }
+  const mk=(conds,n)=>({id,conds,n,text:`${p.name} berada ${conds.map(k=>hintCondText(lv,k)).join(', ')}.`});
+  const out=[];
+  // tingkat 1: ruangan bila menyisakan >= 2 kotak, jika tidak baris/kolom dengan kandidat terbanyak
+  let t1=null;
+  for(const cd of [[all[0]],...[[all[1]],[all[2]]].sort((a,z)=>hintCells(b,z).length-hintCells(b,a).length)]){
+    const n=hintCells(b,cd).length;if(n>=2){t1=mk(cd,n);break;}
+  }
+  if(t1){
+    out.push(t1);
+    // tingkat 2: tambah satu kondisi; ambil yang paling sedikit menyempitkan tetapi tetap >= 2 kotak dan < tingkat 1
+    let best=null;
+    for(const k of all){
+      if(t1.conds.some(x=>x.t===k.t&&x.v===k.v))continue;
+      const cd=[...t1.conds,k],n=hintCells(b,cd).length;
+      if(n>=2&&n<t1.n&&(!best||n>best.n))best=mk(cd,n);
+    }
+    if(best)out.push(best);
+  }
+  out.push({id,conds:[{t:'row',v:r},{t:'col',v:c}],n:1,cell:[r,c],text:`${p.name} ada di baris ${r+1}, kolom ${c+1}.`});
+  return out.map((h,i)=>Object.assign(h,{tier:i+1,last:i===out.length-1}));
+}
+function hintFor(lv,sol,id,tier){ // tingkat > jumlah tingkat dipotong ke kotak pasti
+  const l=hintList(lv,sol,id);return l[Math.min(Math.max(1,tier|0),l.length)-1];
+}

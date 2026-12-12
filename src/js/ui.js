@@ -53,7 +53,7 @@ const SET=Object.assign({},SET_DEFAULT,(v=>isObj(v)?v:{})(store.get('settings',{
 SET.musicVol=clampVol(SET.musicVol);SET.sfxVol=clampVol(SET.sfxVol);
 if(!['normal','large','xl'].includes(SET.textSize))SET.textSize='normal';
 const validLevels=LEVELS.map(lv=>{const s=solve(lv,2);if(s.length!==1)console.warn(`Kasus "${lv.id}" punya ${s.length} solusi — perbaiki clue.`);return s.length===1?s[0]:null;});
-const MAX_HINTS=3, BASE_SCORE=1500, PEN={hint:150,check:50,accuse:200};
+const MAX_HINTS=6, BASE_SCORE=1500, PEN={hint:[0,50,150],check:50,accuse:200}; // hint: pengurangan skor [-, petunjuk arah (tingkat awal), kotak pasti]
 
 let S=null;
 
@@ -334,17 +334,19 @@ function verdict(id){
   $('listBtn').onclick=()=>{closeModal();go('levels');};
 }
 
-function hint(){
+function hint(){ // petunjuk bertahap per karakter, dari umum ke kotak pasti (logika di engine.js: hintFor)
   if(S.done)return;
   if(S.hints>=MAX_HINTS){toast('Bantuan sudah habis');return;}
-  const {lv,sol}=S;
-  const target=lv.people.find(p=>{const q=S.pos[p.id];return !q||q[0]!==sol.pos[p.id][0]||q[1]!==sol.pos[p.id][1];});
+  const {lv,sol}=S,target=hintTarget(lv,sol,S.pos);
   if(!target){investigate(false);return;}
+  const h=hintFor(lv,sol,target.id,S.hint&&S.hint.id===target.id?S.hint.tier+1:1);
+  S.hint={id:target.id,tier:h.tier};S.hints++;S.focus=target.id;S.sel=null;
+  const pen=h.last?PEN.hint[2]:PEN.hint[1];penalize(pen);
+  if(!h.last){toast(`${h.text} (−${pen}) Ketuk Bantuan lagi untuk petunjuk lebih jelas.`,4500);renderAll();return;}
   snapshot();
-  const [r,c]=sol.pos[target.id],occ=whoAt(r,c);if(occ&&occ!==target.id)delete S.pos[occ];
-  clearNotesOf(target.id);delete S.notes[r+','+c];S.pos[target.id]=[r,c];S.marks.delete(r+','+c);S.hints++;S.sel=null;S.focus=target.id;
-  penalize(PEN.hint);
-  toast(`${target.name} ada di baris ${r+1}, kolom ${c+1} (−${PEN.hint})`);
+  const [r,c]=h.cell,occ=whoAt(r,c);if(occ&&occ!==target.id)delete S.pos[occ];
+  clearNotesOf(target.id);delete S.notes[r+','+c];S.pos[target.id]=[r,c];S.marks.delete(r+','+c);
+  toast(`${h.text} (−${pen})`,3500);
   renderAll();
   if(lv.people.every(p=>S.pos[p.id]))setTimeout(()=>investigate(true),400);
 }
@@ -377,7 +379,7 @@ function helpHTML(){return `<ul>
       <li>${IC.pencil} <b>Pensil (simulasi)</b>: pilih karakter, lalu ketuk beberapa kotak sebagai kandidat posisinya. Catatan kecil ini tidak dihitung saat diperiksa. Ketuk lagi untuk menghapus. Saat orang ditempatkan sungguhan, catatannya hilang otomatis.</li>
       <li>${IC.x} <b>Tanda X</b>: tandai kotak yang kamu yakini kosong.</li>
       <li>Penghapus: ketuk orang/tanda X untuk menghapusnya.</li>
-      <li>${IC.lens} Bantuan (maks. ${MAX_HINTS}) dan ${IC.check} Selidiki mengurangi skor jika salah.</li>
+      <li>${IC.lens} Bantuan bertahap (maks. ${MAX_HINTS}): arah umum dulu, lalu makin jelas sampai kotak pasti; tiap tingkat mengurangi skor. ${IC.check} Selidiki mengurangi skor jika salah.</li>
       <li>Ketuk benda untuk melihat namanya.</li></ul>
     `;}
 function showHelp(fromIntro){
@@ -468,7 +470,7 @@ let modalLocked=false;
 function openModal(html,locked){$('sheet').innerHTML=html;$('modal').classList.add('show');modalLocked=!!locked;}
 function closeModal(){$('modal').classList.remove('show');}
 let bnT;function showBanner(n,t){$('bnN').textContent=n;$('bnT').textContent=t;$('banner').classList.add('show');clearTimeout(bnT);bnT=setTimeout(()=>$('banner').classList.remove('show'),1800);}
-let tT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),2000);}
+let tT;function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),ms||2000);}
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 const elapsed=()=>S.t0?Math.floor((Date.now()-S.t0)/1000):0;
 
