@@ -169,6 +169,8 @@ Catatan: 🎲 (acak ulang kode kasus, "Main lagi") belum punya ikon di set ini d
 
 `npm test` (atau `node tools/validate-cases.js`) memvalidasi semua kasus: data lengkap, solusi ada, dan solusinya tunggal. Skrip memakai solver game (`src/js/engine.js`) langsung, tanpa browser dan tanpa dependensi (butuh Node 18+). Kasus yang gagal ditampilkan dengan id dan alasannya, lalu exit code 1. Tes juga berjalan otomatis di GitHub Actions (`.github/workflows/validate-cases.yml`) pada setiap pull request dan push ke `main`. Game sendiri tetap tanpa langkah build.
 
+**Smoke test browser:** `npm ci && npm run test:smoke` membuka `index.html` (via `file://`) di Chrome headless lebar 360 px, lalu gagal bila ada error JS, aset wajib (CSS, script, ikon UI) gagal dimuat, layar menu/Pilih Kasus/Cara Main/Tentang/Pengaturan tidak terbuka, atau papan dan kartu karakter tidak terender di salah satu dari 31 kasus (termasuk scroll horizontal). Sprite benda dan portrait karakter bersifat opsional (ada fallback emoji), jadi tidak dihitung. Satu-satunya dependensi dev adalah `playwright-core` (tanpa unduhan browser); browser dipakai dari mesin: Google Chrome (default) atau `CHROME_PATH=/jalur/chrome`. Game sendiri tetap tanpa langkah build.
+
 Yang divalidasi hanya kasus di `LEVELS` (clue tetap), bukan susunan acak dari `generator.js`.
 
 ## Catatan
