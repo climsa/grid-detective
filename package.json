@@ -1,0 +1,8 @@
+{
+  "name": "grid-detective",
+  "private": true,
+  "description": "Detektif Grid. Tidak ada build; package.json hanya untuk menjalankan tes.",
+  "scripts": {
+    "test": "node tools/validate-cases.js"
+  }
+}
