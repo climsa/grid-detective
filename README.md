@@ -26,6 +26,8 @@ Semua script dimuat sebagai script biasa (bukan ES module), jadi tetap jalan dar
 | 🔍 | Bantuan (maks. 3, mengurangi skor) |
 | Tap benda | Tooltip nama benda |
 
+**Keyboard:** Tab ke papan lalu pakai panah untuk berpindah kotak (Home/End ke tepi baris, Shift+Home/End ke sudut), Enter atau Spasi mengetuk kotak. Pilih karakter dengan Tab ke kartu lalu Enter. Dialog menjebak fokus dan bisa ditutup dengan Esc (kecuali dialog yang dikunci). Tiap kotak punya label untuk pembaca layar (baris, kolom, ruangan, benda, penghuni).
+
 ## Menu & navigasi
 
 Buka game → **Menu Utama**: Mulai, Pilih Kasus, Mode Khusus, Pengaturan, Cara Main, Tentang.
@@ -91,6 +93,7 @@ src/js/generator.js     generator kasus acak (deterministik per seed)
 src/js/audio.js         pengaturan audio (volume/on-off); belum ada aset audio
 src/js/router.js        placeholder router (belum dipakai; navigasi layar ada di ui.js)
 src/js/ui.js            ikon, state, render, modal, dan wiring kontrol
+src/js/a11y.js          keyboard papan, label pembaca layar, fokus modal (menambah atribut ke DOM buatan ui.js)
 src/assets/             folder aset (img/floor, img/obj, img/char, img/ui, audio/bgm, audio/sfx)
                         img/obj berisi sprite benda (obj_<kind>.png); kind tanpa sprite memakai emoji
 tools/engine.js         salinan engine untuk Node (verifikasi/generator offline)
@@ -98,7 +101,7 @@ tools/gen2.js           generator clue offline untuk layout di tools/new_levels.
 tools/new_levels.js     layout kasus 2–5 (sumber awal)
 ```
 
-Urutan `<script>` di `index.html` penting: `floors.js` → `levels.js` → `engine.js` → `generator.js` → `audio.js` → `router.js` → `ui.js`. Semua berbagi scope global (tanpa modul), jadi nama fungsi/variabel harus unik lintas file.
+Urutan `<script>` di `index.html` penting: `floors.js` → `levels.js` → `engine.js` → `generator.js` → `audio.js` → `router.js` → `ui.js` → `a11y.js`. Semua berbagi scope global (tanpa modul), jadi nama fungsi/variabel harus unik lintas file.
 
 ## Menambah kasus
 
