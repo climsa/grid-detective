@@ -25,11 +25,31 @@ const $=id=>document.getElementById(id);
 const portrait=p=>`<span class="emo">${p.avatar}</span><img class="por" src="src/assets/img/char/char_${p.id}.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-por')" onerror="this.remove()">`;
 const store={get(k,d){try{const v=localStorage.getItem('dgrid:'+k);return v?JSON.parse(v):d;}catch(e){return d;}},
              set(k,v){try{localStorage.setItem('dgrid:'+k,JSON.stringify(v));}catch(e){}}};
+/* Progres disimpan di 'dgrid:progress' dengan versi: {v:1, cases:{<id kasus>:{solved,best,score}}, last:<id kasus terakhir dimainkan>}.
+   Format lama (peta id→data tanpa 'v') dimigrasi saat dibaca. Data rusak atau versi tak dikenal dianggap kosong (mulai dari awal,
+   tanpa error). Bila format berubah, naikkan PROG_V dan tambahkan migrasi di loadProg(). */
+const PROG_V=1;
+const isObj=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
+const isNum=n=>typeof n==='number'&&isFinite(n);
+const emptyProg=()=>({v:PROG_V,cases:{},last:null});
+function cleanCases(m){
+  const out={};if(!isObj(m))return out;
+  for(const id of Object.keys(m)){const e=m[id];if(!isObj(e))continue;out[id]={solved:e.solved===true,best:isNum(e.best)?e.best:0,score:isNum(e.score)?e.score:0};}
+  return out;
+}
+function loadProg(){
+  const raw=store.get('progress',null);
+  if(!isObj(raw))return emptyProg();
+  if(raw.v===undefined)return{v:PROG_V,cases:cleanCases(raw),last:null};
+  if(raw.v!==PROG_V)return emptyProg();
+  return{v:PROG_V,cases:cleanCases(raw.cases),last:typeof raw.last==='string'?raw.last:null};
+}
+const saveProg=P=>store.set('progress',P);
 /* Pengaturan disimpan di satu objek 'dgrid:settings'. Kunci lama (conflict, strike, axis, random)
    tetap terbaca; kunci baru diisi default bila belum ada. */
 const SET_DEFAULT={conflict:true,strike:true,axis:true,random:true,musicOn:true,musicVol:70,sfxOn:true,sfxVol:80,textSize:'normal'};
 const clampVol=v=>Math.min(100,Math.max(0,Math.round(+v)||0));
-const SET=Object.assign({},SET_DEFAULT,store.get('settings',{}));
+const SET=Object.assign({},SET_DEFAULT,(v=>isObj(v)?v:{})(store.get('settings',{})));
 SET.musicVol=clampVol(SET.musicVol);SET.sfxVol=clampVol(SET.sfxVol);
 if(!['normal','large','xl'].includes(SET.textSize))SET.textSize='normal';
 const validLevels=LEVELS.map(lv=>{const s=solve(lv,2);if(s.length!==1)console.warn(`Kasus "${lv.id}" punya ${s.length} solusi — perbaiki clue.`);return s.length===1?s[0]:null;});
@@ -56,6 +76,7 @@ function startLevel(idx,seed){
   document.documentElement.style.setProperty('--cell',cellSize(b.C)+'px');
   $('frame').classList.toggle('noAxis',!SET.axis);
   setMode('place');renderAll();
+  const P=loadProg();P.last=lv.id;saveProg(P);
   showIntro();
 }
 function renderAll(){renderBoard();renderCards();renderClue();renderBar();}
@@ -297,8 +318,8 @@ function verdict(id){
   S.done=true;
   const secs=elapsed();
   const vp=S.pos[lv.people.find(x=>x.victim).id],room=lv.roomInfo[b.cells[vp[0]][vp[1]].room].name;
-  const prog=store.get('progress',{}),prev=prog[lv.id]||{};
-  prog[lv.id]={solved:true,best:prev.best?Math.min(prev.best,secs):secs,score:Math.max(prev.score||0,S.score)};store.set('progress',prog);
+  const P=loadProg(),prev=P.cases[lv.id]||{};
+  P.cases[lv.id]={solved:true,best:prev.best?Math.min(prev.best,secs):secs,score:Math.max(prev.score||0,S.score)};P.last=lv.id;saveProg(P);
   const hasNext=S.idx+1<LEVELS.length;
   renderBar();
   openModal(`<h2>Kasus terpecahkan!</h2>
@@ -396,7 +417,7 @@ function resetProgress(){
   openModal(`<h2>Reset progres?</h2><p>Status selesai, skor, dan waktu terbaik semua kasus akan dihapus. Pengaturan tidak ikut dihapus. Tindakan ini tidak bisa dibatalkan.</p>
     <div class="row"><button class="btn" id="mClose">Batal</button><button class="btn danger" id="yes">Hapus progres</button></div>`);
   $('mClose').onclick=closeModal;
-  $('yes').onclick=()=>{store.set('progress',{});closeModal();toast('Progres sudah direset');};
+  $('yes').onclick=()=>{saveProg(emptyProg());closeModal();toast('Progres sudah direset');};
 }
 
 /* ---------- navigasi layar: menu, Pilih Kasus, Mode Khusus, Pengaturan, Cara Main, Tentang, permainan ---------- */
@@ -418,24 +439,29 @@ function go(name){
 }
 // kind: locked | open | done | avail (Mode Khusus selalu tersedia, tidak dikunci)
 function caseCard(i,kind){
-  const lv=LEVELS[i],pr=store.get('progress',{})[lv.id]||{};
+  const lv=LEVELS[i],pr=loadProg().cases[lv.id]||{};
   const label={locked:'Terkunci',open:'Terbuka',done:'Selesai',avail:'Tersedia'}[kind];
   const score=kind==='done'&&pr.score?`<small>${pr.score.toLocaleString('id-ID')}</small>`:'';
   return `<button class="lv ${kind}" data-i="${i}"${kind==='locked'?' disabled':''}><div class="n">${i+1}</div><div class="t"><b>${lv.title}</b><span>${lv.location}</span><span>${lv.rooms.length}×${lv.rooms[0].length} · ${lv.people.length} orang</span></div><div class="st">${label}${score}</div></button>`;
 }
 function bindCards(el,from){el.querySelectorAll('.lv:not([disabled])').forEach(bt=>bt.onclick=()=>playCase(+bt.dataset.i,from));}
 function renderLevels(){
-  const prog=store.get('progress',{}),el=$('levelList');
+  const prog=loadProg().cases,el=$('levelList');
   el.innerHTML=MAIN_IDX.map(i=>caseCard(i,!isOpenCase(i)?'locked':isSolved(i,prog)?'done':'open')).join('');
   bindCards(el,'levels');
 }
 function renderSpecial(){
-  const prog=store.get('progress',{}),el=$('specialList');
+  const prog=loadProg().cases,el=$('specialList');
   el.innerHTML=SPECIAL_IDX.length?SPECIAL_IDX.map(i=>caseCard(i,isSolved(i,prog)?'done':'avail')).join(''):'<p class="note">Belum ada kasus khusus.</p>';
   bindCards(el,'special');
 }
 // kasus 1-4 pertama yang belum selesai dan terbuka; undefined bila semua sudah selesai
-function nextCaseIdx(){const prog=store.get('progress',{});return MAIN_IDX.find(i=>isOpenCase(i)&&!isSolved(i,prog));}
+function nextCaseIdx(){const prog=loadProg().cases;return MAIN_IDX.find(i=>isOpenCase(i)&&!isSolved(i,prog));}
+// Mulai: lanjutkan kasus terakhir bila belum selesai (dan termasuk daftar utama); jika tidak, kasus pertama yang belum selesai
+function startCaseIdx(){
+  const P=loadProg(),li=MAIN_IDX.find(i=>LEVELS[i].id===P.last);
+  return li!==undefined&&isOpenCase(li)&&!isSolved(li,P.cases)?li:nextCaseIdx();
+}
 function playCase(idx,from){gameOrigin=from;go('game');startLevel(idx);}
 
 let modalLocked=false;
@@ -494,7 +520,7 @@ setInterval(()=>{if(S&&!S.done)$('timer').textContent=fmt(elapsed());},1000);
 window.addEventListener('resize',()=>{if(S)document.documentElement.style.setProperty('--cell',cellSize(S.b.C)+'px');});
 
 /* layar awal: menu utama (scrMenu sudah tampil di index.html) */
-$('menuStart').onclick=()=>{const i=nextCaseIdx();if(i===undefined)go('levels');else playCase(i,'menu');};
+$('menuStart').onclick=()=>{const i=startCaseIdx();if(i===undefined)go('levels');else playCase(i,'menu');};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 $('helpBody').innerHTML=helpHTML();
 $('menuSettings').onclick=()=>openSettings('menu');

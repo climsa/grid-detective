@@ -46,7 +46,7 @@ Bukan tujuan saat ini: backend, akun pemain, atau proses build. Perubahan yang t
 
 Buka game → **Menu Utama**: Mulai, Pilih Kasus, Mode Khusus, Pengaturan, Cara Main, Tentang.
 
-- **Mulai** membuka kasus 1–30 pertama yang belum selesai; jika semua selesai, membuka Pilih Kasus. Mode Khusus tidak ikut dihitung.
+- **Mulai** melanjutkan kasus terakhir yang dimainkan bila belum selesai, jika tidak membuka kasus 1–30 pertama yang belum selesai; jika semua selesai, membuka Pilih Kasus. Mode Khusus tidak ikut dihitung.
 - **Pilih Kasus** menampilkan kasus 1–30 dengan status Terkunci / Terbuka / Selesai (`CASE_COUNT` di `src/js/ui.js`).
 - **Mode Khusus** adalah entri terpisah dan hanya memuat kasus 9×9 dari data (saat ini joglo-lurah); kasus 9×9 tidak ada di Pilih Kasus. Statusnya selalu Tersedia (belum ada syarat pembukaan).
 - Semua layar memakai tampilan portrait, di desktop maupun HP. Latar menu memakai `src/assets/img/menu/menu_bg_portrait.png` (cover) untuk semua lebar layar; konten menu dibatasi 480px dan di tengah.
@@ -93,7 +93,7 @@ Layar dikendalikan di `src/js/ui.js` (`go()`); tiap layar adalah `<section class
 
 **Mode acak** (default aktif): posisi orang dan clue disusun ulang setiap main, jawaban tetap tunggal (dicek solver). Tiap susunan punya **kode 6 angka** yang bisa dibagikan agar teman memainkan susunan yang sama. Mode ini bisa dimatikan di Pengaturan untuk memakai clue tetap.
 
-**Pengaturan** (tombol Pengaturan di Menu Utama, atau ikon roda gigi di dalam kasus) adalah halaman sendiri, bukan modal; tombol kembali membawa ke layar asalnya. Isinya: musik on/off + volume, efek on/off + volume, posisi acak, sorot baris/kolom ganda, coret keterangan terpenuhi, nomor baris & kolom, ukuran teks, dan reset progres (dengan konfirmasi). Semua disimpan di localStorage `dgrid:settings` dan langsung berlaku. Progres kasus ada di `dgrid:progress`.
+**Pengaturan** (tombol Pengaturan di Menu Utama, atau ikon roda gigi di dalam kasus) adalah halaman sendiri, bukan modal; tombol kembali membawa ke layar asalnya. Isinya: musik on/off + volume, efek on/off + volume, posisi acak, sorot baris/kolom ganda, coret keterangan terpenuhi, nomor baris & kolom, ukuran teks, dan reset progres (dengan konfirmasi). Semua disimpan di localStorage `dgrid:settings` dan langsung berlaku. Progres kasus ada di `dgrid:progress` dengan format berversi: `{v:1, cases:{<id kasus>:{solved,best,score}}, last:<id kasus terakhir dimainkan>}`. Setelah reload, kasus selesai, skor, waktu terbaik, dan kasus terakhir kembali; **Mulai** melanjutkan kasus terakhir bila belum selesai. Format lama (tanpa `v`) dimigrasi otomatis. Jika localStorage tidak tersedia, datanya rusak, atau versinya tidak dikenal, game mulai dari awal tanpa error. Jika format berubah, naikkan `PROG_V` di `src/js/ui.js` dan tambahkan migrasi di `loadProg()`.
 
 ## Struktur
 
