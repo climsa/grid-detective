@@ -1,0 +1,93 @@
+// Validasi semua kasus: data lengkap + solusi ada dan tunggal.
+// Jalankan: node tools/validate-cases.js   (atau: npm test)
+// Memakai solver milik game (src/js/engine.js) apa adanya lewat node:vm, tanpa browser dan tanpa salinan.
+// Exit code 1 bila ada kasus yang gagal.
+'use strict';
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const ctx = vm.createContext({ console });
+for (const f of ['src/data/floors.js', 'src/data/levels.js', 'src/js/engine.js']) {
+  vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
+}
+const { LEVELS, FLOORS, solve } = vm.runInContext('({LEVELS, FLOORS, solve})', ctx);
+
+const MAIN_COUNT = 30; // sama dengan CASE_COUNT di src/js/ui.js
+const is9x9 = (lv) => lv.rooms.length === 9 && lv.rooms[0].length === 9;
+const errors = [];
+const fail = (lv, msg) => errors.push(`[${lv && lv.id ? lv.id : '?'}] ${msg}`);
+
+function checkData(lv) {
+  const need = ['id', 'title', 'intro'];
+  for (const k of need) if (!lv[k] || typeof lv[k] !== 'string') fail(lv, `field "${k}" kosong atau bukan teks`);
+  if (!Array.isArray(lv.rooms) || !lv.rooms.length) return fail(lv, 'rooms kosong'), false;
+  const R = lv.rooms.length, C = lv.rooms[0].length;
+  if (lv.rooms.some((row) => row.length !== C)) return fail(lv, 'denah rooms tidak persegi panjang'), false;
+  for (const ch of new Set(lv.rooms.join(''))) {
+    const ri = lv.roomInfo && lv.roomInfo[ch];
+    if (!ri) fail(lv, `ruangan "${ch}" tidak ada di roomInfo`);
+    else {
+      if (!ri.name) fail(lv, `roomInfo.${ch} tanpa name`);
+      if (!FLOORS[ri.floor]) fail(lv, `roomInfo.${ch}.floor "${ri.floor}" tidak ada di FLOORS`);
+    }
+  }
+  const taken = new Set();
+  (lv.objects || []).forEach((o, i) => {
+    if (!lv.kinds || !lv.kinds[o.kind]) fail(lv, `objects[${i}] memakai kind "${o.kind}" yang tidak ada di kinds`);
+    const w = o.w || 1, h = o.h || 1;
+    if (o.r < 0 || o.c < 0 || o.r + h > R || o.c + w > C) return fail(lv, `objects[${i}] (${o.kind}) keluar dari denah`);
+    for (let dr = 0; dr < h; dr++) for (let dc = 0; dc < w; dc++) {
+      const key = `${o.r + dr},${o.c + dc}`;
+      if (taken.has(key)) fail(lv, `objects[${i}] (${o.kind}) menumpuk di kotak ${key}`);
+      taken.add(key);
+    }
+  });
+  const people = lv.people || [];
+  const ids = new Set();
+  for (const p of people) {
+    if (!p.id || !p.name) fail(lv, 'ada orang tanpa id/name');
+    if (ids.has(p.id)) fail(lv, `id orang "${p.id}" dobel`);
+    ids.add(p.id);
+    if (!p.victim && !(Array.isArray(p.clue) && p.clue.length)) fail(lv, `tersangka "${p.id}" tanpa clue`);
+    for (const k of p.clue || []) {
+      if (['room', 'notRoom'].includes(k.t) && !(lv.roomInfo && lv.roomInfo[k.v])) fail(lv, `clue "${p.id}" merujuk ruangan "${k.v}" yang tidak ada`);
+      if (['on', 'beside'].includes(k.t) && !(lv.kinds && lv.kinds[k.v])) fail(lv, `clue "${p.id}" merujuk kind "${k.v}" yang tidak ada`);
+    }
+  }
+  const victims = people.filter((p) => p.victim).length;
+  if (victims !== 1) fail(lv, `harus tepat 1 korban, ditemukan ${victims}`);
+  if (people.length > Math.min(R, C)) fail(lv, `jumlah orang (${people.length}) melebihi min(baris, kolom) = ${Math.min(R, C)}`);
+  return true;
+}
+
+// Struktur set kasus
+if (!Array.isArray(LEVELS)) { console.error('LEVELS bukan array'); process.exit(1); }
+const ids = LEVELS.map((l) => l.id);
+ids.forEach((id, i) => { if (ids.indexOf(id) !== i) fail({ id }, 'id kasus dobel'); });
+const main = LEVELS.filter((l) => !is9x9(l));
+const special = LEVELS.filter(is9x9);
+if (main.length < MAIN_COUNT) fail(null, `kasus utama ${main.length}, seharusnya minimal ${MAIN_COUNT}`);
+if (!special.length) fail(null, 'tidak ada kasus Mode Khusus 9×9');
+
+let checked = 0;
+for (const lv of LEVELS) {
+  checked++;
+  const before = errors.length;
+  const ok = checkData(lv);
+  let n = null;
+  if (ok && errors.length === before) {
+    try { n = solve(lv, 2).length; } catch (e) { fail(lv, `solver error: ${e.message}`); }
+    if (n === 0) fail(lv, 'TIDAK ADA solusi: clue bertentangan atau terlalu ketat');
+    else if (n > 1) fail(lv, 'LEBIH DARI SATU solusi: clue kurang, tambah/ubah clue sampai tunggal');
+  }
+  console.log(`${errors.length === before ? 'ok  ' : 'GAGAL'} ${lv.id}${n !== null ? ` (${n} solusi)` : ''}`);
+}
+
+console.log(`\n${checked} kasus diperiksa (${main.length} utama, ${special.length} khusus 9×9).`);
+if (errors.length) {
+  console.error(`\n${errors.length} masalah:\n- ` + errors.join('\n- '));
+  process.exit(1);
+}
+console.log('Semua kasus valid.');

@@ -148,6 +148,12 @@ Semua ikon UI memakai set PNG seragam di `src/assets/img/ui/` (256×256, outline
 
 Catatan: 🎲 (acak ulang kode kasus, "Main lagi") belum punya ikon di set ini dan tetap memakai emoji.
 
+## Tes
+
+`npm test` (atau `node tools/validate-cases.js`) memvalidasi semua kasus: data lengkap, solusi ada, dan solusinya tunggal. Skrip memakai solver game (`src/js/engine.js`) langsung, tanpa browser dan tanpa dependensi (butuh Node 18+). Kasus yang gagal ditampilkan dengan id dan alasannya, lalu exit code 1. Tes juga berjalan otomatis di GitHub Actions (`.github/workflows/validate-cases.yml`) pada setiap pull request dan push ke `main`. Game sendiri tetap tanpa langkah build.
+
+Yang divalidasi hanya kasus di `LEVELS` (clue tetap), bukan susunan acak dari `generator.js`.
+
 ## Catatan
 
 - Kode kasus hanya konsisten selama denah dan generator tidak berubah.
