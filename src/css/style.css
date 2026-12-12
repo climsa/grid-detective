@@ -46,7 +46,7 @@ svg{display:block}
 /* ---------- board ---------- */
 .boardWrap{display:flex;justify-content:center;margin:20px 0 14px}
 .frame{position:relative;background:#f1f0f6;padding:8px;border-radius:4px;box-shadow:inset 0 -4px 0 #c9c7d8,0 10px 24px rgba(0,0,0,.4)}
-.axis{position:absolute;font-size:10px;font-weight:700;color:#8f8ab8;display:grid}
+.axis{position:absolute;font-size:10px;font-weight:700;color:#4a4770;display:grid}
 .axT{top:-15px;left:8px}.axL{left:-14px;top:8px}
 .axis span{display:grid;place-items:center}
 .noAxis .axis{display:none}
@@ -106,7 +106,7 @@ svg{display:block}
 .rnd.on{transform:translateY(-4px);box-shadow:0 9px 0 var(--sh),0 0 0 4px #fff,inset 0 3px 0 rgba(255,255,255,.35)}
 .rnd:active{transform:translateY(3px);box-shadow:0 2px 0 var(--sh)}
 .rnd .em{font-size:28px}
-.cnt{position:absolute;top:-6px;right:-8px;width:24px;height:24px;border-radius:50%;background:#3fae59;border:2px solid #fff;font-family:var(--fH);font-size:13px;display:grid;place-items:center;z-index:2}
+.cnt{position:absolute;top:-6px;right:-8px;width:24px;height:24px;border-radius:50%;background:#1f7a39;color:#fff;border:2px solid #fff;font-family:var(--fH);font-size:13px;display:grid;place-items:center;z-index:2}
 .hexw.dis{opacity:.45}
 .hex.blue{background:linear-gradient(#6ab8ff,#2f7de0)}
 
@@ -130,7 +130,7 @@ svg{display:block}
 .pc.armed .av{opacity:1}
 .pc.victim .av{filter:grayscale(.7)}
 .pc .sk{position:absolute;left:6px;top:6px;font-size:14px}
-.chev{position:absolute;right:-6px;top:50%;transform:translateY(-50%);width:28px;height:40px;border-radius:6px;background:var(--purple);box-shadow:0 3px 0 var(--purpleSh);font-family:var(--fH);font-size:22px;z-index:3}
+.chev{position:absolute;right:-6px;top:50%;transform:translateY(-50%);width:36px;height:44px;border-radius:6px;background:var(--purple2);box-shadow:0 3px 0 var(--purpleSh);font-family:var(--fH);font-size:22px;z-index:3}
 .chev.l{right:auto;left:-6px}
 .chev.hide{opacity:0;pointer-events:none}
 .track.drag{scroll-snap-type:none;cursor:grabbing}
@@ -146,7 +146,7 @@ svg{display:block}
   text-shadow:-1.5px -1.5px 0 #23412d,1.5px -1.5px 0 #23412d,-1.5px 1.5px 0 #23412d,1.5px 1.5px 0 #23412d,0 3px 0 #23412d}
 .clueBox .txt mark{background:none;color:var(--hl)}
 .clueBox.done .txt{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:#23412d;opacity:.9}
-.clueBox .empty{font-family:var(--fB);font-weight:600;color:#e6f7ea;font-size:15px}
+.clueBox .empty{font-family:var(--fB);font-weight:600;color:#0f2d19;font-size:15px}
 .clueBox.victim{background:#7d7a8e;box-shadow:inset 0 0 0 3px #b9b6c9,inset 0 0 0 6px #7d7a8e,inset 0 0 0 7px rgba(255,255,255,.25)}
 
 /* ---------- toast & modal ---------- */
@@ -176,8 +176,8 @@ svg{display:block}
 .stats b{display:block;font-family:var(--fH);font-weight:400;font-size:22px;color:var(--hl)}
 .levels{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .lv{display:flex;align-items:center;gap:12px;background:#dcd9ec;color:#2b2950;border-radius:12px;padding:12px;box-shadow:0 4px 0 #9f9bbd;text-align:left;width:100%}
-.lv .n{width:38px;height:38px;border-radius:50%;background:var(--purple);color:#fff;display:grid;place-items:center;font-family:var(--fH);font-size:18px}
-.lv .t{flex:1}.lv .t b{display:block;font-family:var(--fH);font-weight:400;font-size:17px}.lv .t span{font-size:12px;font-weight:600;color:#6b6890}
+.lv .n{width:38px;height:38px;border-radius:50%;background:var(--purple2);color:#fff;display:grid;place-items:center;font-family:var(--fH);font-size:18px}
+.lv .t{flex:1}.lv .t b{display:block;font-family:var(--fH);font-weight:400;font-size:17px}.lv .t span{font-size:12px;font-weight:600;color:#4a4770}
 .lv.locked{opacity:.5}
 .codeBox{display:flex;align-items:center;gap:10px;background:var(--deep);border-radius:12px;padding:8px 10px;margin:4px 0 8px}
 .codeBox div{flex:1}.codeBox small{display:block;font-size:11px;color:#9d97e8;font-weight:600}.codeBox b{font-family:var(--fH);font-weight:400;font-size:24px;letter-spacing:3px;color:var(--hl)}
@@ -221,7 +221,7 @@ svg{display:block}
 .lv .t{min-width:0}
 .lv .st{flex:none;min-width:70px;text-align:center;font-family:var(--fH);font-size:13px;line-height:1.15;padding:5px 8px;border-radius:999px;background:#6b6890;color:#fff;white-space:nowrap}
 .lv .st small{display:block;font-family:var(--fB);font-size:11px;font-weight:600;opacity:.9}
-.lv.open .st{background:#3fae59}
+.lv.open .st{background:#1f7a39}
 .lv.done .st{background:var(--gold);color:#2b2950}
 .lv.avail .st{background:#4f6fd8}
 .lv.locked .st{background:#5d5b70}
@@ -229,7 +229,10 @@ svg{display:block}
 /* ---------- bilah permainan pada layar sempit (360px): muat tanpa geser horizontal ---------- */
 @media (max-width:380px){
   .bar{gap:6px}
-  .sq{width:40px}
+  .sq{width:44px}
+  .app{padding:0 8px}
+  .frame{padding:4px}
+  .axT{left:4px}.axL{top:4px}
   .score{min-width:0;font-size:18px}
   /* banner langkah: lebih kecil agar tidak melewati tepi layar (lebar aslinya ±366px) */
   .banner{max-width:calc(100vw - 16px);gap:8px;padding:4px 14px 4px 4px}
@@ -290,3 +293,9 @@ html.ts-xl .sheet h2{font-size:34px}html.ts-xl .sheet p{font-size:19px}
 .tip small .ico{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:3px}
 .mbtn .ico{display:inline-block;width:24px;height:24px;vertical-align:-6px;margin-right:8px}
 .ico-snd{display:inline-block;width:24px;height:24px;vertical-align:-6px;margin-right:8px}
+
+/* ---------- aksesibilitas: fokus keyboard & gerak ---------- */
+:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.cell:focus-visible{outline:none;z-index:8}
+.cell:focus-visible:before{content:"";position:absolute;inset:0;border:3px solid #fff;box-shadow:inset 0 0 0 2px #17143f,0 0 0 2px #17143f;pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

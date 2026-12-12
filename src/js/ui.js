@@ -39,7 +39,7 @@ let S=null;
 
 /* Ukuran sel papan dihitung dari lebar tersedia (layar − padding .app − padding bingkai − ruang nomor sumbu).
    Batas bawah 28px: di 320px papan 9×9 harus tetap muat; batas bawah 34px lama membuat papan melebar. */
-function cellSize(C){const w=Math.min(window.innerWidth,480)-24-16-(SET.axis?16:0);return Math.max(28,Math.min(60,Math.floor(w/C)));}
+function cellSize(C){const w=Math.min(window.innerWidth,480)-(window.innerWidth<=380?16+8:24+16)-(SET.axis?16:0); /* ≤380px: padding .app 8px & bingkai 4px (lihat style.css) */return Math.max(28,Math.min(60,Math.floor(w/C)));}
 const newSeed=()=>100000+Math.floor(Math.random()*900000);
 function startLevel(idx,seed){
   let lv=LEVELS[idx],sol=validLevels[idx],code=null;
