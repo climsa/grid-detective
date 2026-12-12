@@ -6,6 +6,20 @@ Game puzzle deduksi misteri pembunuhan berbasis grid (mirip sudoku, dengan cerit
 
 Semua script dimuat sebagai script biasa (bukan ES module), jadi tetap jalan dari `file://`. Satu-satunya dependensi luar adalah Google Fonts (butuh internet; tanpa itu font fallback dipakai).
 
+## Tentang & tujuan
+
+Detektif Grid adalah game puzzle deduksi berbahasa Indonesia: pemain menempatkan semua tersangka di denah rumah/tempat kejadian berdasarkan klue, lalu menunjuk pembunuhnya. Tiap kasus punya cerita, latar, dan karakter sendiri, dan jawabannya selalu tunggal.
+
+Tujuan proyek (draf dari isi repo, untuk ditinjau owner):
+
+- **Adil dan bisa dipecahkan:** setiap kasus, termasuk susunan acak, harus punya tepat 1 solusi yang dicek solver, tanpa perlu menebak.
+- **Mudah diakses:** jalan langsung dari `index.html` (juga `file://`), tanpa server, build, atau akun. Tampilan portrait yang nyaman di HP maupun desktop.
+- **Bercerita:** puzzle ala sudoku dibungkus misteri dengan latar dan karakter lokal Indonesia.
+- **Progresif:** 30 kasus dengan denah makin besar (6×6 sampai 8×8) ditambah Mode Khusus 9×9.
+- **Mudah ditambah:** kasus baru cukup berupa data di `src/data/levels.js`.
+
+Bukan tujuan saat ini: backend, akun pemain, atau proses build. Perubahan yang tidak menunjang tujuan di atas perlu dibahas dulu dengan owner.
+
 ## Aturan
 
 - Tiap baris dan tiap kolom hanya boleh berisi 1 orang.
