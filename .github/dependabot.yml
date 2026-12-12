@@ -1,0 +1,9 @@
+# Memperbarui action di .github/workflows yang dipin ke SHA commit (komentar versi ikut diperbarui).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "CI"
