@@ -171,6 +171,8 @@ Catatan: 🎲 (acak ulang kode kasus, "Main lagi") belum punya ikon di set ini d
 
 `npm test` juga mengecek **petunjuk bertahap** (`hintList`/`hintFor` di `src/js/engine.js`, dicek oleh `tools/check-hints.js`) untuk setiap kasus (termasuk 9×9) dan 3 susunan acak per kasus: setiap kondisi petunjuk harus benar untuk solusi unik, tingkat awal menyisakan minimal 2 kotak kandidat dan makin menyempit, tingkat terakhir adalah kotak jawaban, dan memakai petunjuk sampai habis menghasilkan tepat solusi unik.
 
+`npm test` juga menguji **penyimpanan progres** (`tools/check-progress.js`, memakai kode progres di `src/js/ui.js` apa adanya lewat `node:vm` dengan localStorage palsu): simpan lalu muat, format tersimpan persis (`GOLDEN`), migrasi tiap versi format lama (fixture), JSON rusak, tipe salah, versi tak dikenal, localStorage hilang atau melempar error, dan reset. Bila format progres berubah, tes gagal dengan pesan jelas sampai `PROG_V` dinaikkan, migrasi di `loadProg()` ditambahkan, dan fixture versi baru ditambahkan (fixture lama jangan dihapus).
+
 Yang divalidasi hanya kasus di `LEVELS` (clue tetap), bukan susunan acak dari `generator.js`.
 
 ## Catatan

@@ -90,6 +90,10 @@ for (const lv of LEVELS) {
 const hintStats = errors.length ? null : require('./check-hints')(gameApi, fail);
 if (hintStats) console.log(`\nPetunjuk: ${hintStats.levels} kasus + ${hintStats.random} susunan acak dicek (${hintStats.persons} karakter, ${hintStats.skipped} tanpa tingkat tengah).`);
 
+// penyimpanan progres pemain (task #3/#16): simpan/muat, migrasi, data rusak, localStorage hilang, reset
+const progStats = require('./check-progress')(fs.readFileSync(path.join(root, 'src/js/ui.js'), 'utf8'), fail);
+console.log(`Progres: ${progStats.checks} pemeriksaan penyimpanan progres.`);
+
 console.log(`\n${checked} kasus diperiksa (${main.length} utama, ${special.length} khusus 9×9).`);
 if (errors.length) {
   console.error(`\n${errors.length} masalah:\n- ` + errors.join('\n- '));
