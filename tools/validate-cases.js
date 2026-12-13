@@ -24,7 +24,7 @@ const wantFile = argOf('--file'), wantId = argOf('--id');
 const usage = () => { console.error('Pemakaian: node tools/validate-cases.js [--id <id-kasus> | --file <berkas.js>]'); process.exit(2); };
 if (args.some((a) => a.startsWith('--') && a !== '--file' && a !== '--id') || (args.includes('--file') && !wantFile) || (args.includes('--id') && !wantId) || (wantFile && wantId)) usage();
 
-const MAIN_COUNT = 30; // sama dengan CASE_COUNT di src/js/ui.js
+const MAIN_COUNT = 40; // sama dengan CASE_COUNT di src/js/ui.js
 const is9x9 = (lv) => lv.rooms.length === 9 && lv.rooms[0].length === 9;
 const errors = [];
 const fail = (lv, msg) => errors.push(`[${lv && lv.id ? lv.id : '?'}] ${msg}`);
@@ -116,6 +116,13 @@ for (const lv of targets) {
     else if (n > 1) fail(lv, 'LEBIH DARI SATU solusi: clue kurang, tambah/ubah clue sampai tunggal');
   }
   console.log(`${errors.length === before && !errors.some((e) => e.startsWith(`[${lv.id}] id `)) ? 'ok  ' : 'GAGAL'} ${lv.id}${n !== null ? ` (${n} solusi)` : ''}`);
+}
+
+// Generator acak: susunan dari src/js/generator.js harus punya solusi tunggal (seed tetap). Lihat tools/check-generator.js.
+// Hanya pada validasi penuh; mode --id/--file memeriksa satu kasus saja.
+if (!wantId && !wantFile) {
+  const gen = require('./check-generator')(fail);
+  console.log(`\nGenerator: ${gen.layouts} susunan acak dicek, ${gen.nulls} seed null (game memakai clue tetap)${gen.nullCases.length ? ': ' + gen.nullCases.join(', ') : ''}.`);
 }
 
 console.log(wantId || wantFile ? `\n${checked} kasus diperiksa.` : `\n${checked} kasus diperiksa (${main.length} utama, ${special.length} khusus 9×9).`);

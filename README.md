@@ -15,7 +15,7 @@ Tujuan proyek (draf dari isi repo, untuk ditinjau owner):
 - **Adil dan bisa dipecahkan:** setiap kasus, termasuk susunan acak, harus punya tepat 1 solusi yang dicek solver, tanpa perlu menebak.
 - **Mudah diakses:** jalan langsung dari `index.html` (juga `file://`), tanpa server, build, atau akun. Tampilan portrait yang nyaman di HP maupun desktop.
 - **Bercerita:** puzzle ala sudoku dibungkus misteri dengan latar dan karakter lokal Indonesia.
-- **Progresif:** 30 kasus dengan denah makin besar (6×6 sampai 8×8) ditambah Mode Khusus 9×9.
+- **Progresif:** 40 kasus dengan denah makin besar (6×6 sampai 8×8) ditambah Mode Khusus 9×9.
 - **Mudah ditambah:** kasus baru cukup berupa data di `src/data/levels.js`.
 
 Bukan tujuan saat ini: backend, akun pemain, atau proses build. Perubahan yang tidak menunjang tujuan di atas perlu dibahas dulu dengan owner.
@@ -46,8 +46,8 @@ Bukan tujuan saat ini: backend, akun pemain, atau proses build. Perubahan yang t
 
 Buka game → **Menu Utama**: Mulai, Pilih Kasus, Mode Khusus, Pengaturan, Cara Main, Tentang.
 
-- **Mulai** melanjutkan kasus terakhir yang dimainkan bila belum selesai, jika tidak membuka kasus 1–30 pertama yang belum selesai; jika semua selesai, membuka Pilih Kasus. Mode Khusus tidak ikut dihitung.
-- **Pilih Kasus** menampilkan kasus 1–30 dengan status Terkunci / Terbuka / Selesai (`CASE_COUNT` di `src/js/ui.js`).
+- **Mulai** melanjutkan kasus terakhir yang dimainkan bila belum selesai, jika tidak membuka kasus 1–40 pertama yang belum selesai; jika semua selesai, membuka Pilih Kasus. Mode Khusus tidak ikut dihitung.
+- **Pilih Kasus** menampilkan kasus 1–40 dengan status Terkunci / Terbuka / Selesai (`CASE_COUNT` di `src/js/ui.js`).
 - **Mode Khusus** adalah entri terpisah dan hanya memuat kasus 9×9 dari data (saat ini joglo-lurah); kasus 9×9 tidak ada di Pilih Kasus. Statusnya selalu Tersedia (belum ada syarat pembukaan).
 - Semua layar memakai tampilan portrait, di desktop maupun HP. Latar menu memakai `src/assets/img/menu/menu_bg_portrait.png` (cover) untuk semua lebar layar; konten menu dibatasi 480px dan di tengah.
 - `src/assets/img/menu/menu_bg_landscape.png` **tidak dipakai** oleh CSS maupun HTML. File tetap disimpan, tidak dihapus.
@@ -89,6 +89,16 @@ Layar dikendalikan di `src/js/ui.js` (`go()`); tiap layar adalah `<section class
 | 28 | Tambang Pasir Tanpa Izin | 8×8 | 8 |
 | 29 | Surat Suara di Kantor Desa | 8×8 | 8 |
 | 30 | Kontes Kucing Se-Kecamatan | 8×8 | 8 |
+| 31 | Gelas Pecah di Warung Kopi | 6×6 | 6 |
+| 32 | Buku Terakhir di Rumah Baca | 6×6 | 6 |
+| 33 | Sunyi di Homestay Dieng | 7×7 | 7 |
+| 34 | Layangan Putus di Balai Desa | 7×7 | 7 |
+| 35 | Bunga Layu di Pameran Tanaman | 7×7 | 7 |
+| 36 | Lonceng Tengah Malam di Pabrik Gula | 7×7 | 7 |
+| 37 | Sumbang di Panggung Dangdut | 8×8 | 8 |
+| 38 | Aroma Terakhir di Gudang Rempah | 8×8 | 8 |
+| 39 | Dayung Terakhir di Lomba Perahu Naga | 8×8 | 8 |
+| 40 | Subuh di Pasar Terapung | 8×8 | 8 |
 | Khusus | Malam Pusaka di Rumah Joglo | 9×9 | 9 |
 
 **Mode acak** (default aktif): posisi orang dan clue disusun ulang setiap main, jawaban tetap tunggal (dicek solver). Tiap susunan punya **kode 6 angka** yang bisa dibagikan agar teman memainkan susunan yang sama. Mode ini bisa dimatikan di Pengaturan untuk memakai clue tetap.
@@ -110,7 +120,7 @@ src/js/ui.js            ikon, state, render, modal, dan wiring kontrol
 src/js/a11y.js          keyboard papan, label pembaca layar, fokus modal (menambah atribut ke DOM buatan ui.js)
 src/assets/             folder aset (img/floor, img/obj, img/char, img/ui, audio/bgm, audio/sfx)
                         img/obj berisi sprite benda (obj_<kind>.png); kind tanpa sprite memakai emoji
-tools/engine.js         salinan engine untuk Node (verifikasi/generator offline)
+tools/engine.js         salinan LAMA engine (API beda dari src/js/engine.js); hanya dipakai tools/gen2.js
 tools/contoh/kasus-contoh.js  contoh kasus 5×5 untuk panduan "Menambah kasus" (tidak dimuat game)
 tools/gen2.js           generator clue offline untuk layout di tools/new_levels.js
 tools/new_levels.js     layout kasus 2–5 (sumber awal)
@@ -127,7 +137,7 @@ Kasus adalah data biasa di `src/data/levels.js`; tidak ada build. Contoh lengkap
 1. **Tulis kasus di berkas terpisah** dulu, misalnya `tools/contoh/kasus-saya.js` (satu objek `{ id: ..., ... }`, atau array berisi beberapa objek). Berkas ini tidak dimuat game.
 2. **Validasi**: `node tools/validate-cases.js --file tools/contoh/kasus-saya.js`. Ulangi sampai tertulis `Kasus valid.` Perintah ini memakai solver game yang sama dengan `npm test`, jadi hasilnya sama dengan yang nanti dicek CI.
 3. **Pindahkan objek kasus** ke akhir array `LEVELS` di `src/data/levels.js` (beri koma di antara objek).
-4. **Daftar utama dibatasi 30 kasus** (`CASE_COUNT` di `src/js/ui.js`). Kasus utama ke-31 dan seterusnya tidak tampil di Pilih Kasus sampai angka itu dinaikkan. Naikkan juga `MAIN_COUNT` di `tools/validate-cases.js`, lalu perbarui tabel di bagian "Kasus" dan komentar di `index.html`. Kasus 9×9 tidak masuk daftar utama; kasus itu tampil di Mode Khusus.
+4. **Daftar utama dibatasi 40 kasus** (`CASE_COUNT` di `src/js/ui.js`). Kasus utama ke-41 dan seterusnya tidak tampil di Pilih Kasus sampai angka itu dinaikkan. Naikkan juga `MAIN_COUNT` di `tools/validate-cases.js`, lalu perbarui tabel di bagian "Kasus" dan komentar di `index.html`. Kasus 9×9 tidak masuk daftar utama; kasus itu tampil di Mode Khusus.
 5. **Jalankan `npm test`** (semua kasus) lalu buka `index.html` dan mainkan kasusnya. Nomor di kartu kasus mengikuti urutan di array `LEVELS` (termasuk kasus 9×9), bukan hanya kasus utama.
 
 Untuk memeriksa satu kasus yang sudah ada di `levels.js`: `node tools/validate-cases.js --id <id-kasus>`.
@@ -198,11 +208,12 @@ Catatan: 🎲 (acak ulang kode kasus, "Main lagi") belum punya ikon di set ini d
 
 `npm test` (atau `node tools/validate-cases.js`) memvalidasi semua kasus: data lengkap, solusi ada, dan solusinya tunggal. Skrip memakai solver game (`src/js/engine.js`) langsung, tanpa browser dan tanpa dependensi (butuh Node 18+). Kasus yang gagal ditampilkan dengan id dan alasannya, lalu exit code 1. Tes juga berjalan otomatis di GitHub Actions (`.github/workflows/validate-cases.yml`) pada setiap pull request dan push ke `main`. Game sendiri tetap tanpa langkah build.
 
-Satu kasus saja: `node tools/validate-cases.js --id <id>` atau `--file <berkas.js>` (lihat "Menambah kasus").
+Satu kasus saja: `node tools/validate-cases.js --id <id>` atau `--file <berkas.js>` (lihat "Menambah kasus"); mode satu kasus tidak menjalankan tes generator.
 
-Yang divalidasi hanya kasus di `LEVELS` (clue tetap), bukan susunan acak dari `generator.js`.
+Susunan acak dari `generator.js` dicek oleh `tools/check-generator.js` (dipanggil `npm test`, juga bisa sendiri: `node tools/check-generator.js [jumlah seed]`): untuk tiap kasus 8 seed tetap, setiap susunan yang dihasilkan harus punya tepat 1 solusi menurut solver dan sama dengan solusi yang diklaim generator, seed yang sama memberi hasil yang sama, dan bentuk datanya benar. `generateCase()` boleh mengembalikan `null` (game lalu memakai clue tetap); tes melaporkan jumlahnya dan gagal bila satu kasus null pada lebih dari separuh seed. Tambahan waktu sekitar 6 detik.
 
 ## Catatan
 
 - Kode kasus hanya konsisten selama denah dan generator tidak berubah.
-- `tools/engine.js` adalah salinan engine untuk Node. Jika `src/js/engine.js` berubah, salinan ini harus ikut diperbarui.
+- `tools/engine.js` adalah salinan lama engine dan **tidak** selalu sama dengan `src/js/engine.js` (API-nya berbeda). Hanya `tools/gen2.js` yang memakainya; jangan dipakai untuk memvalidasi kasus (pakai `npm test`). Dipertahankan atas keputusan owner.
+- `.github/dependabot.yml` memperbarui action di workflow (dipin ke SHA) setiap minggu lewat pull request otomatis.
