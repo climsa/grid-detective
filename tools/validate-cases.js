@@ -13,10 +13,11 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const ctx = vm.createContext({ console });
-for (const f of ['src/data/floors.js', 'src/data/levels.js', 'src/js/engine.js']) {
+for (const f of ['src/data/floors.js', 'src/data/levels.js', 'src/js/engine.js', 'src/js/generator.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
 }
 const { LEVELS, FLOORS, solve } = vm.runInContext('({LEVELS, FLOORS, solve})', ctx);
+const gameApi = vm.runInContext('({LEVELS, solve, buildBoard, condOk, hintList, hintFor, hintTarget, generateCase})', ctx);
 
 const args = process.argv.slice(2);
 const argOf = (k) => { const i = args.indexOf(k); return i < 0 ? null : args[i + 1]; };
@@ -117,6 +118,10 @@ for (const lv of targets) {
   }
   console.log(`${errors.length === before && !errors.some((e) => e.startsWith(`[${lv.id}] id `)) ? 'ok  ' : 'GAGAL'} ${lv.id}${n !== null ? ` (${n} solusi)` : ''}`);
 }
+
+// petunjuk bertahap (task #6/#7): tiap tingkat dicek terhadap solusi unik, termasuk 9×9 dan susunan acak
+const hintStats = (errors.length || wantId || wantFile) ? null : require('./check-hints')(gameApi, fail);
+if (hintStats) console.log(`\nPetunjuk: ${hintStats.levels} kasus + ${hintStats.random} susunan acak dicek (${hintStats.persons} karakter, ${hintStats.skipped} tanpa tingkat tengah).`);
 
 // Generator acak: susunan dari src/js/generator.js harus punya solusi tunggal (seed tetap). Lihat tools/check-generator.js.
 // Hanya pada validasi penuh; mode --id/--file memeriksa satu kasus saja.

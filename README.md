@@ -37,7 +37,7 @@ Bukan tujuan saat ini: backend, akun pemain, atau proses build. Perubahan yang t
 | ✖ | Tandai kotak kosong |
 | Penghapus | Hapus orang / tanda X / catatan |
 | ✔ | Selidiki |
-| 🔍 | Bantuan (maks. 3, mengurangi skor) |
+| 🔍 | Bantuan bertahap (maks. 6, mengurangi skor): per karakter, mulai dari arah umum (mis. ruangan), lalu makin sempit, lalu kotak pasti. Tidak pernah membuka semua jawaban sekaligus |
 | Tap benda | Tooltip nama benda |
 
 **Keyboard:** Tab ke papan lalu pakai panah untuk berpindah kotak (Home/End ke tepi baris, Shift+Home/End ke sudut), Enter atau Spasi mengetuk kotak. Pilih karakter dengan Tab ke kartu lalu Enter. Dialog menjebak fokus dan bisa ditutup dengan Esc (kecuali dialog yang dikunci). Tiap kotak punya label untuk pembaca layar (baris, kolom, ruangan, benda, penghuni).
@@ -208,9 +208,13 @@ Catatan: 🎲 (acak ulang kode kasus, "Main lagi") belum punya ikon di set ini d
 
 `npm test` (atau `node tools/validate-cases.js`) memvalidasi semua kasus: data lengkap, solusi ada, dan solusinya tunggal. Skrip memakai solver game (`src/js/engine.js`) langsung, tanpa browser dan tanpa dependensi (butuh Node 18+). Kasus yang gagal ditampilkan dengan id dan alasannya, lalu exit code 1. Tes juga berjalan otomatis di GitHub Actions (`.github/workflows/validate-cases.yml`) pada setiap pull request dan push ke `main`. Game sendiri tetap tanpa langkah build.
 
-Satu kasus saja: `node tools/validate-cases.js --id <id>` atau `--file <berkas.js>` (lihat "Menambah kasus"); mode satu kasus tidak menjalankan tes generator.
+`npm test` juga mengecek **petunjuk bertahap** (`hintList`/`hintFor` di `src/js/engine.js`, dicek oleh `tools/check-hints.js`) untuk setiap kasus (termasuk 9×9) dan 3 susunan acak per kasus: setiap kondisi petunjuk harus benar untuk solusi unik, tingkat awal menyisakan minimal 2 kotak kandidat dan makin menyempit, tingkat terakhir adalah kotak jawaban, dan memakai petunjuk sampai habis menghasilkan tepat solusi unik.
+
+Satu kasus saja: `node tools/validate-cases.js --id <id>` atau `--file <berkas.js>` (lihat "Menambah kasus"); mode satu kasus tidak menjalankan tes petunjuk dan tes generator.
 
 Susunan acak dari `generator.js` dicek oleh `tools/check-generator.js` (dipanggil `npm test`, juga bisa sendiri: `node tools/check-generator.js [jumlah seed]`): untuk tiap kasus 8 seed tetap, setiap susunan yang dihasilkan harus punya tepat 1 solusi menurut solver dan sama dengan solusi yang diklaim generator, seed yang sama memberi hasil yang sama, dan bentuk datanya benar. `generateCase()` boleh mengembalikan `null` (game lalu memakai clue tetap); tes melaporkan jumlahnya dan gagal bila satu kasus null pada lebih dari separuh seed. Tambahan waktu sekitar 6 detik.
+
+**Smoke test browser:** `npm ci && npm run test:smoke` membuka `index.html` (via `file://`) di Chrome headless lebar 360 px, lalu gagal bila ada error JS, aset wajib (CSS, script, ikon UI) gagal dimuat, layar menu/Pilih Kasus/Cara Main/Tentang/Pengaturan tidak terbuka, atau papan dan kartu karakter tidak terender di salah satu dari 41 kasus (termasuk scroll horizontal). Sprite benda dan portrait karakter bersifat opsional (ada fallback emoji), jadi tidak dihitung. Satu-satunya dependensi dev adalah `playwright-core` (tanpa unduhan browser); browser dipakai dari mesin: Google Chrome (default) atau `CHROME_PATH=/jalur/chrome`. Game sendiri tetap tanpa langkah build.
 
 ## Catatan
 
