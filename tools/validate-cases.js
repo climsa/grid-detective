@@ -15,7 +15,7 @@ for (const f of ['src/data/floors.js', 'src/data/levels.js', 'src/js/engine.js',
 const { LEVELS, FLOORS, solve } = vm.runInContext('({LEVELS, FLOORS, solve})', ctx);
 const gameApi = vm.runInContext('({LEVELS, solve, buildBoard, condOk, hintList, hintFor, hintTarget, generateCase})', ctx);
 
-const MAIN_COUNT = 30; // sama dengan CASE_COUNT di src/js/ui.js
+const MAIN_COUNT = 40; // sama dengan CASE_COUNT di src/js/ui.js
 const is9x9 = (lv) => lv.rooms.length === 9 && lv.rooms[0].length === 9;
 const errors = [];
 const fail = (lv, msg) => errors.push(`[${lv && lv.id ? lv.id : '?'}] ${msg}`);
@@ -93,6 +93,10 @@ if (hintStats) console.log(`\nPetunjuk: ${hintStats.levels} kasus + ${hintStats.
 // penyimpanan progres pemain (task #3/#16): simpan/muat, migrasi, data rusak, localStorage hilang, reset
 const progStats = require('./check-progress')(fs.readFileSync(path.join(root, 'src/js/ui.js'), 'utf8'), fail);
 console.log(`Progres: ${progStats.checks} pemeriksaan penyimpanan progres.`);
+
+// Generator acak: susunan dari src/js/generator.js harus punya solusi tunggal (seed tetap). Lihat tools/check-generator.js.
+const gen = require('./check-generator')(fail);
+console.log(`\nGenerator: ${gen.layouts} susunan acak dicek, ${gen.nulls} seed null (game memakai clue tetap)${gen.nullCases.length ? ': ' + gen.nullCases.join(', ') : ''}.`);
 
 console.log(`\n${checked} kasus diperiksa (${main.length} utama, ${special.length} khusus 9×9).`);
 if (errors.length) {
