@@ -14,7 +14,7 @@ for (const f of ['src/data/floors.js', 'src/data/levels.js', 'src/js/engine.js']
 }
 const { LEVELS, FLOORS, solve } = vm.runInContext('({LEVELS, FLOORS, solve})', ctx);
 
-const MAIN_COUNT = 30; // sama dengan CASE_COUNT di src/js/ui.js
+const MAIN_COUNT = 40; // sama dengan CASE_COUNT di src/js/ui.js
 const is9x9 = (lv) => lv.rooms.length === 9 && lv.rooms[0].length === 9;
 const errors = [];
 const fail = (lv, msg) => errors.push(`[${lv && lv.id ? lv.id : '?'}] ${msg}`);
