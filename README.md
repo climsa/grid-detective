@@ -169,7 +169,7 @@ Catatan: 🎲 (acak ulang kode kasus, "Main lagi") belum punya ikon di set ini d
 
 `npm test` (atau `node tools/validate-cases.js`) memvalidasi semua kasus: data lengkap, solusi ada, dan solusinya tunggal. Skrip memakai solver game (`src/js/engine.js`) langsung, tanpa browser dan tanpa dependensi (butuh Node 18+). Kasus yang gagal ditampilkan dengan id dan alasannya, lalu exit code 1. Tes juga berjalan otomatis di GitHub Actions (`.github/workflows/validate-cases.yml`) pada setiap pull request dan push ke `main`. Game sendiri tetap tanpa langkah build.
 
-Yang divalidasi hanya kasus di `LEVELS` (clue tetap), bukan susunan acak dari `generator.js`.
+Susunan acak dari `generator.js` dicek oleh `tools/check-generator.js` (dipanggil `npm test`, juga bisa sendiri: `node tools/check-generator.js [jumlah seed]`): untuk tiap kasus 8 seed tetap, setiap susunan yang dihasilkan harus punya tepat 1 solusi menurut solver dan sama dengan solusi yang diklaim generator, seed yang sama memberi hasil yang sama, dan bentuk datanya benar. `generateCase()` boleh mengembalikan `null` (game lalu memakai clue tetap); tes melaporkan jumlahnya dan gagal bila satu kasus null pada lebih dari separuh seed. Tambahan waktu sekitar 6 detik.
 
 ## Catatan
 
