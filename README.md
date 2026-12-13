@@ -120,7 +120,7 @@ src/js/ui.js            ikon, state, render, modal, dan wiring kontrol
 src/js/a11y.js          keyboard papan, label pembaca layar, fokus modal (menambah atribut ke DOM buatan ui.js)
 src/assets/             folder aset (img/floor, img/obj, img/char, img/ui, audio/bgm, audio/sfx)
                         img/obj berisi sprite benda (obj_<kind>.png); kind tanpa sprite memakai emoji
-tools/engine.js         salinan engine untuk Node (verifikasi/generator offline)
+tools/engine.js         salinan LAMA engine (API beda dari src/js/engine.js); hanya dipakai tools/gen2.js
 tools/gen2.js           generator clue offline untuk layout di tools/new_levels.js
 tools/new_levels.js     layout kasus 2–5 (sumber awal)
 ```
@@ -184,4 +184,5 @@ Susunan acak dari `generator.js` dicek oleh `tools/check-generator.js` (dipanggi
 ## Catatan
 
 - Kode kasus hanya konsisten selama denah dan generator tidak berubah.
-- `tools/engine.js` adalah salinan engine untuk Node. Jika `src/js/engine.js` berubah, salinan ini harus ikut diperbarui.
+- `tools/engine.js` adalah salinan lama engine dan **tidak** selalu sama dengan `src/js/engine.js` (API-nya berbeda). Hanya `tools/gen2.js` yang memakainya; jangan dipakai untuk memvalidasi kasus (pakai `npm test`). Dipertahankan atas keputusan owner.
+- `.github/dependabot.yml` memperbarui action di workflow (dipin ke SHA) setiap minggu lewat pull request otomatis.

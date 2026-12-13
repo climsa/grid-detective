@@ -1,4 +1,6 @@
-// Shared puzzle logic (used by the generator/verifier in Node and mirrored in the game page)
+// PERINGATAN: salinan LAMA engine, tidak sama dengan src/js/engine.js (API condOk/clueOk beda, tanpa clueHTML).
+// Hanya dipakai tools/gen2.js (generator clue offline). JANGAN dipakai untuk memeriksa kasus game:
+// validasi memakai solver game langsung (tools/validate-cases.js). Dipertahankan atas keputusan owner (task #17).
 function buildBoard(level) {
   const R = level.rooms.length, C = level.rooms[0].length;
   const cells = [];
