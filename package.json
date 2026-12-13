@@ -3,6 +3,10 @@
   "private": true,
   "description": "Detektif Grid. Tidak ada build; package.json hanya untuk menjalankan tes.",
   "scripts": {
-    "test": "node tools/validate-cases.js"
+    "test": "node tools/validate-cases.js",
+    "test:smoke": "node tools/smoke-test.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
   }
 }
