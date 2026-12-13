@@ -47,7 +47,7 @@ function loadProg(){
 const saveProg=P=>store.set('progress',P);
 /* Pengaturan disimpan di satu objek 'dgrid:settings'. Kunci lama (conflict, strike, axis, random)
    tetap terbaca; kunci baru diisi default bila belum ada. */
-const SET_DEFAULT={conflict:true,strike:true,axis:true,random:true,musicOn:true,musicVol:70,sfxOn:true,sfxVol:80,textSize:'normal'};
+const SET_DEFAULT={conflict:true,strike:true,axis:true,random:true,musicOn:true,musicVol:70,sfxOn:true,sfxVol:80,textSize:'normal',zoom:false};
 const clampVol=v=>Math.min(100,Math.max(0,Math.round(+v)||0));
 const SET=Object.assign({},SET_DEFAULT,(v=>isObj(v)?v:{})(store.get('settings',{})));
 SET.musicVol=clampVol(SET.musicVol);SET.sfxVol=clampVol(SET.sfxVol);
@@ -59,7 +59,21 @@ let S=null;
 
 /* Ukuran sel papan dihitung dari lebar tersedia (layar − padding .app − padding bingkai − ruang nomor sumbu).
    Batas bawah 28px: di 320px papan 9×9 harus tetap muat; batas bawah 34px lama membuat papan melebar. */
-function cellSize(C){const w=Math.min(window.innerWidth,480)-(window.innerWidth<=380?16+8:24+16)-(SET.axis?16:0); /* ≤380px: padding .app 8px & bingkai 4px (lihat style.css) */return Math.max(28,Math.min(60,Math.floor(w/C)));}
+function fitCell(C){const w=Math.min(window.innerWidth,480)-(window.innerWidth<=380?16+8:24+16)-(SET.axis?16:0); /* ≤380px: padding .app 8px & bingkai 4px (lihat style.css) */return Math.max(28,Math.min(60,Math.floor(w/C)));}
+/* Papan yang muat layar punya sel < TOUCH px (8×8 dan 9×9 di ≤360px) → boleh diperbesar: sel TOUCH px dan papan digeser di dalam bingkainya. */
+const TOUCH=44;
+const canZoom=C=>fitCell(C)<TOUCH;
+const cellSize=C=>SET.zoom&&canZoom(C)?TOUCH:fitCell(C);
+function applyBoardSize(){
+  if(!S)return;
+  const C=S.b.C,z=!!SET.zoom&&canZoom(C),bw=$('boardWrap'),zb=$('zoomBtn');
+  document.documentElement.style.setProperty('--cell',cellSize(C)+'px');
+  bw.classList.toggle('zoomed',z);
+  $('zoomRow').hidden=!canZoom(C);
+  zb.setAttribute('aria-pressed',z?'true':'false');
+  zb.textContent=z?'Perkecil papan':'Perbesar papan';
+  if(!z){bw.scrollLeft=0;bw.scrollTop=0;}
+}
 const newSeed=()=>100000+Math.floor(Math.random()*900000);
 function startLevel(idx,seed){
   let lv=LEVELS[idx],sol=validLevels[idx],code=null,fellBack=false;
@@ -73,8 +87,8 @@ function startLevel(idx,seed){
      hints:0,score:BASE_SCORE,wrong:0,t0:null,done:false,phase:1};
   $('caseName').firstChild.textContent=lv.title;
   $('caseSub').textContent='Kasus '+(idx+1)+(code?' · Kode '+code:' · '+lv.location);
-  document.documentElement.style.setProperty('--cell',cellSize(b.C)+'px');
   $('frame').classList.toggle('noAxis',!SET.axis);
+  applyBoardSize();
   setMode('place');renderAll();
   const P=loadProg();P.last=lv.id;saveProg(P);
   showIntro();
@@ -407,7 +421,7 @@ function applySettings(){ // menerapkan pengaturan saat ini ke tampilan & audio
   const root=document.documentElement;
   root.classList.remove('ts-l','ts-xl');if(TS_CLASS[SET.textSize])root.classList.add(TS_CLASS[SET.textSize]);
   $('frame').classList.toggle('noAxis',!SET.axis);
-  if(S)root.style.setProperty('--cell',cellSize(S.b.C)+'px');
+  applyBoardSize();
   audioApply(SET);
   syncSettingsUI();
 }
@@ -427,7 +441,7 @@ function setSetting(k,v){
 function openSettings(from){setFrom=from;syncSettingsUI();go('settings');}
 function closeSettings(){
   go(setFrom);
-  if(setFrom==='game'&&S){document.documentElement.style.setProperty('--cell',cellSize(S.b.C)+'px');renderAll();}
+  if(setFrom==='game'&&S){applyBoardSize();renderAll();}
 }
 function resetProgress(){
   openModal(`<h2>Reset progres?</h2><p>Status selesai, skor, dan waktu terbaik semua kasus akan dihapus. Pengaturan tidak ikut dihapus. Tindakan ini tidak bisa dibatalkan.</p>
@@ -535,7 +549,8 @@ window.addEventListener('pointerup',()=>{if(!drag)return;drag=null;if(dragMoved)
 TR.addEventListener('click',e=>{if(dragMoved){e.stopPropagation();e.preventDefault();dragMoved=false;}},true); // drag bukan tap kartu
 $('modal').onclick=e=>{if(e.target.id==='modal'&&!modalLocked&&!S.done)closeModal();};
 setInterval(()=>{if(S&&!S.done)$('timer').textContent=fmt(elapsed());},1000);
-window.addEventListener('resize',()=>{if(S)document.documentElement.style.setProperty('--cell',cellSize(S.b.C)+'px');});
+window.addEventListener('resize',applyBoardSize);
+$('zoomBtn').onclick=()=>setSetting('zoom',!SET.zoom);
 
 /* layar awal: menu utama (scrMenu sudah tampil di index.html) */
 $('menuStart').onclick=()=>{const i=startCaseIdx();if(i===undefined)go('levels');else playCase(i,'menu');};

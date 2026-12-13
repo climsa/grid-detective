@@ -40,6 +40,8 @@ Bukan tujuan saat ini: backend, akun pemain, atau proses build. Perubahan yang t
 | 🔍 | Bantuan bertahap (maks. 6, mengurangi skor): per karakter, mulai dari arah umum (mis. ruangan), lalu makin sempit, lalu kotak pasti. Tidak pernah membuka semua jawaban sekaligus |
 | Tap benda | Tooltip nama benda |
 
+**Papan di layar kecil:** bila sel yang muat layar lebih kecil dari 44 px (8×8 dan 9×9 di 360 px; di 320 px juga 7×7), muncul tombol **Perbesar papan** di atas papan. Saat aktif, sel 44 px dan papan digeser di dalam bingkainya (halaman tidak bergeser ke samping); **Perkecil papan** mengembalikan tampilan muat-layar. Pilihannya disimpan di `dgrid:settings` (`zoom`, default mati). Papan 6×6 dan 7×7 di 360 px tidak berubah. Ukuran dihitung di `fitCell`/`cellSize`/`applyBoardSize` (`src/js/ui.js`).
+
 **Keyboard:** Tab ke papan lalu pakai panah untuk berpindah kotak (Home/End ke tepi baris, Shift+Home/End ke sudut), Enter atau Spasi mengetuk kotak. Pilih karakter dengan Tab ke kartu lalu Enter. Dialog menjebak fokus dan bisa ditutup dengan Esc (kecuali dialog yang dikunci). Tiap kotak punya label untuk pembaca layar (baris, kolom, ruangan, benda, penghuni).
 
 ## Menu & navigasi

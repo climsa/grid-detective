@@ -45,6 +45,13 @@ svg{display:block}
 
 /* ---------- board ---------- */
 .boardWrap{display:flex;justify-content:center;margin:20px 0 14px}
+.zoomRow{display:flex;justify-content:flex-end;margin:8px 0 -8px}
+.zoomRow[hidden]{display:none}
+.zoomBtn{min-height:44px;padding:0 16px;border-radius:999px;background:#1d1a3e;color:#fff;border:2px solid #fff;font:700 14px var(--fB,inherit)}
+.zoomBtn[aria-pressed="true"]{background:var(--gold);color:#2b2950;border-color:#2b2950}
+/* mode perbesar: sel 44px, papan digeser di dalam .boardWrap (halaman tidak ikut bergeser); ruang kiri/atas untuk nomor sumbu */
+.boardWrap.zoomed{overflow:auto;justify-content:flex-start;padding:18px 4px 12px 18px;margin:8px 0 6px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.boardWrap.zoomed .frame{flex:none;margin:0 auto}
 .frame{position:relative;background:#f1f0f6;padding:8px;border-radius:4px;box-shadow:inset 0 -4px 0 #c9c7d8,0 10px 24px rgba(0,0,0,.4)}
 .axis{position:absolute;font-size:10px;font-weight:700;color:#b9b3ff;display:grid}
 .axT{top:-15px;left:8px}.axL{left:-14px;top:8px}
