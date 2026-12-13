@@ -85,6 +85,10 @@ for (const lv of LEVELS) {
   console.log(`${errors.length === before ? 'ok  ' : 'GAGAL'} ${lv.id}${n !== null ? ` (${n} solusi)` : ''}`);
 }
 
+// Generator acak: susunan dari src/js/generator.js harus punya solusi tunggal (seed tetap). Lihat tools/check-generator.js.
+const gen = require('./check-generator')(fail);
+console.log(`\nGenerator: ${gen.layouts} susunan acak dicek, ${gen.nulls} seed null (game memakai clue tetap)${gen.nullCases.length ? ': ' + gen.nullCases.join(', ') : ''}.`);
+
 console.log(`\n${checked} kasus diperiksa (${main.length} utama, ${special.length} khusus 9×9).`);
 if (errors.length) {
   console.error(`\n${errors.length} masalah:\n- ` + errors.join('\n- '));
