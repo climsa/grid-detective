@@ -121,6 +121,7 @@ src/js/a11y.js          keyboard papan, label pembaca layar, fokus modal (menamb
 src/assets/             folder aset (img/floor, img/obj, img/char, img/ui, audio/bgm, audio/sfx)
                         img/obj berisi sprite benda (obj_<kind>.png); kind tanpa sprite memakai emoji
 tools/engine.js         salinan LAMA engine (API beda dari src/js/engine.js); hanya dipakai tools/gen2.js
+tools/contoh/kasus-contoh.js  contoh kasus 5×5 untuk panduan "Menambah kasus" (tidak dimuat game)
 tools/gen2.js           generator clue offline untuk layout di tools/new_levels.js
 tools/new_levels.js     layout kasus 2–5 (sumber awal)
 ```
@@ -129,16 +130,44 @@ Urutan `<script>` di `index.html` penting: `floors.js` → `levels.js` → `engi
 
 ## Menambah kasus
 
-1. Tambah objek baru ke array `LEVELS` di `src/data/levels.js`:
-   - `rooms`: peta ruangan per baris (1 huruf = 1 kotak), ukuran bebas.
-   - `roomInfo`: nama + jenis lantai tiap huruf (lihat `FLOORS` di `src/data/floors.js`).
-   - `kinds`: jenis benda (`walkable: true` untuk karpet/kursi; `rug`/`seat` untuk gaya tampilan).
-   - `objects`: `{kind, r, c, w, h}` (0-based).
-   - `people`: tersangka + 1 korban (`victim: true`), jumlah ≤ min(baris, kolom). `clue` opsional untuk mode clue tetap.
-   - `story` (opsional): `{nada, latar, motif, pengecoh?}`; latar dan motif ditampilkan di bawah teks intro. `pengecoh` level (opsional) adalah pengecoh umum yang tidak terikat tersangka; belum ditampilkan di UI. Tiap tersangka boleh punya `story: {rahasia, alibi, pengecoh}` (`null` bila tidak ada; belum ditampilkan di UI).
-2. Muat ulang `index.html`. Kasus dengan clue tetap yang tidak punya tepat 1 solusi ditandai di console; di mode acak, clue dibuat otomatis.
+Kasus adalah data biasa di `src/data/levels.js`; tidak ada build. Contoh lengkap yang sudah valid ada di `tools/contoh/kasus-contoh.js` (5×5, dengan komentar per field). Salin dan ubah.
 
-Tidak ada langkah build. Cukup edit file di `src/` lalu refresh browser.
+### Langkah demi langkah
+
+1. **Tulis kasus di berkas terpisah** dulu, misalnya `tools/contoh/kasus-saya.js` (satu objek `{ id: ..., ... }`, atau array berisi beberapa objek). Berkas ini tidak dimuat game.
+2. **Validasi**: `node tools/validate-cases.js --file tools/contoh/kasus-saya.js`. Ulangi sampai tertulis `Kasus valid.` Perintah ini memakai solver game yang sama dengan `npm test`, jadi hasilnya sama dengan yang nanti dicek CI.
+3. **Pindahkan objek kasus** ke akhir array `LEVELS` di `src/data/levels.js` (beri koma di antara objek).
+4. **Daftar utama dibatasi 40 kasus** (`CASE_COUNT` di `src/js/ui.js`). Kasus utama ke-41 dan seterusnya tidak tampil di Pilih Kasus sampai angka itu dinaikkan. Naikkan juga `MAIN_COUNT` di `tools/validate-cases.js`, lalu perbarui tabel di bagian "Kasus" dan komentar di `index.html`. Kasus 9×9 tidak masuk daftar utama; kasus itu tampil di Mode Khusus.
+5. **Jalankan `npm test`** (semua kasus) lalu buka `index.html` dan mainkan kasusnya. Nomor di kartu kasus mengikuti urutan di array `LEVELS` (termasuk kasus 9×9), bukan hanya kasus utama.
+
+Untuk memeriksa satu kasus yang sudah ada di `levels.js`: `node tools/validate-cases.js --id <id-kasus>`.
+
+### Isi data kasus
+
+| Field | Isi |
+|---|---|
+| `id`, `title`, `location`, `intro` | teks; `id` unik (huruf kecil dan tanda hubung) |
+| `rooms` | peta per baris, 1 huruf = 1 kotak, huruf sama = satu ruangan; ukuran bebas (persegi panjang) |
+| `roomInfo` | tiap huruf di `rooms`: `{name, floor}`; `floor` harus ada di `FLOORS` (`src/data/floors.js`) |
+| `kinds` | jenis benda: `{name, emoji}`. `walkable: true` untuk yang boleh ditempati (karpet, kursi); `rug`/`seat` hanya gaya tampilan |
+| `objects` | `{kind, r, c, w, h}` (0-based; `w`,`h` default 1). Tidak boleh keluar denah atau saling menumpuk |
+| `people` | tersangka + tepat 1 korban (`victim: true`). Jumlah orang ≤ min(baris, kolom). Tiap tersangka butuh `id`, `name`, dan `clue` |
+| `story` (opsional) | `{nada, latar, motif, pengecoh?}`; latar dan motif tampil di bawah intro. Per orang boleh `story: {rahasia, alibi, pengecoh}` (belum ditampilkan di UI) |
+
+Jenis `clue` (satu orang boleh punya beberapa; semuanya harus berlaku sekaligus):
+
+| `t` | `v` | Arti |
+|---|---|---|
+| `row` / `col` | nomor baris / kolom, mulai 0 | di baris / kolom itu |
+| `room` / `notRoom` | huruf ruangan | di / tidak di ruangan itu |
+| `on` | nama `kind` | berdiri di atas benda yang `walkable` itu (karpet, kursi) |
+| `beside` | nama `kind` | bersebelahan (atas/bawah/kiri/kanan) dengan benda itu, dalam ruangan yang sama |
+
+Aturan teka-teki: satu orang per baris dan per kolom; korban berada di satu ruangan dengan tepat satu tersangka, dan dialah pelakunya. Kasus harus punya **tepat satu** susunan yang memenuhi semua clue. Bila validator bilang `TIDAK ADA solusi`, clue bertentangan; bila `LEBIH DARI SATU solusi`, tambah atau ketatkan clue.
+
+Contoh pesan validator: `[contoh-teh-sore] ruangan "K" tidak ada di roomInfo`, `clue "sari" row 9 di luar denah (0-4)`, `id sudah dipakai kasus lain di levels.js`. Exit code 1 bila ada masalah, 2 bila perintahnya salah ketik.
+
+Mode acak membuat clue sendiri dari `rooms`, `objects`, dan `people`; clue tetap di data dipakai bila mode acak dimatikan.
 
 ## Menambah aset (opsional)
 
@@ -180,6 +209,8 @@ Catatan: 🎲 (acak ulang kode kasus, "Main lagi") belum punya ikon di set ini d
 `npm test` (atau `node tools/validate-cases.js`) memvalidasi semua kasus: data lengkap, solusi ada, dan solusinya tunggal. Skrip memakai solver game (`src/js/engine.js`) langsung, tanpa browser dan tanpa dependensi (butuh Node 18+). Kasus yang gagal ditampilkan dengan id dan alasannya, lalu exit code 1. Tes juga berjalan otomatis di GitHub Actions (`.github/workflows/validate-cases.yml`) pada setiap pull request dan push ke `main`. Game sendiri tetap tanpa langkah build.
 
 `npm test` juga mengecek **petunjuk bertahap** (`hintList`/`hintFor` di `src/js/engine.js`, dicek oleh `tools/check-hints.js`) untuk setiap kasus (termasuk 9×9) dan 3 susunan acak per kasus: setiap kondisi petunjuk harus benar untuk solusi unik, tingkat awal menyisakan minimal 2 kotak kandidat dan makin menyempit, tingkat terakhir adalah kotak jawaban, dan memakai petunjuk sampai habis menghasilkan tepat solusi unik.
+
+Satu kasus saja: `node tools/validate-cases.js --id <id>` atau `--file <berkas.js>` (lihat "Menambah kasus"); mode satu kasus tidak menjalankan tes petunjuk dan tes generator.
 
 Susunan acak dari `generator.js` dicek oleh `tools/check-generator.js` (dipanggil `npm test`, juga bisa sendiri: `node tools/check-generator.js [jumlah seed]`): untuk tiap kasus 8 seed tetap, setiap susunan yang dihasilkan harus punya tepat 1 solusi menurut solver dan sama dengan solusi yang diklaim generator, seed yang sama memberi hasil yang sama, dan bentuk datanya benar. `generateCase()` boleh mengembalikan `null` (game lalu memakai clue tetap); tes melaporkan jumlahnya dan gagal bila satu kasus null pada lebih dari separuh seed. Tambahan waktu sekitar 6 detik.
 
