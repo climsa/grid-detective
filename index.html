@@ -4,24 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Detektif Grid: Misteri Vila</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="src/css/style.css">
 </head>
 <body>
 <!-- Menu utama -->
 <section class="scr menuScr show" id="scrMenu">
   <div class="menuInner">
-    <img class="menuLogo" src="src/assets/img/menu/menu_logo.png" alt="">
+    <img class="menuLogo" src="src/assets/img/menu/menu_logo.webp" alt="">
     <h1 class="menuTitle">Detektif Grid</h1>
     <p class="menuSub">Puzzle deduksi misteri pembunuhan</p>
     <nav class="menuList">
-      <button class="mbtn pri" id="menuStart"><img class="ico" src="src/assets/img/ui/main.png" alt="" aria-hidden="true">Mulai</button>
-      <button class="mbtn" data-go="levels"><img class="ico" src="src/assets/img/ui/pilih-kasus.png" alt="" aria-hidden="true">Pilih Kasus</button>
+      <button class="mbtn pri" id="menuStart"><img class="ico" src="src/assets/img/ui/main.webp" alt="" aria-hidden="true">Mulai</button>
+      <button class="mbtn" data-go="levels"><img class="ico" src="src/assets/img/ui/pilih-kasus.webp" alt="" aria-hidden="true">Pilih Kasus</button>
       <button class="mbtn" data-go="special">Mode Khusus</button>
-      <button class="mbtn" id="menuSettings"><img class="ico" src="src/assets/img/ui/pengaturan.png" alt="" aria-hidden="true">Pengaturan</button>
-      <button class="mbtn" data-go="help"><img class="ico" src="src/assets/img/ui/cara-main.png" alt="" aria-hidden="true">Cara Main</button>
-      <button class="mbtn" data-go="about"><img class="ico" src="src/assets/img/ui/tentang.png" alt="" aria-hidden="true">Tentang</button>
+      <button class="mbtn" id="menuSettings"><img class="ico" src="src/assets/img/ui/pengaturan.webp" alt="" aria-hidden="true">Pengaturan</button>
+      <button class="mbtn" data-go="help"><img class="ico" src="src/assets/img/ui/cara-main.webp" alt="" aria-hidden="true">Cara Main</button>
+      <button class="mbtn" data-go="about"><img class="ico" src="src/assets/img/ui/tentang.webp" alt="" aria-hidden="true">Tentang</button>
     </nav>
   </div>
 </section>
@@ -45,9 +43,9 @@
 
   <div class="sp-card">
     <h3>Audio</h3>
-    <div class="sp-row"><span class="sp-lbl"><img class="ico-snd" id="icoMusic" src="src/assets/img/ui/suara-on.png" alt="" aria-hidden="true">Musik</span><button class="sw" id="sw-musicOn" data-k="musicOn" role="switch" aria-label="Musik"></button></div>
+    <div class="sp-row"><span class="sp-lbl"><img class="ico-snd" id="icoMusic" src="src/assets/img/ui/suara-on.webp" alt="" aria-hidden="true">Musik</span><button class="sw" id="sw-musicOn" data-k="musicOn" role="switch" aria-label="Musik"></button></div>
     <div class="sp-slide"><label class="sp-lbl" for="vol-music">Volume musik <b id="val-music"></b></label><input type="range" id="vol-music" data-k="musicVol" min="0" max="100" step="5"></div>
-    <div class="sp-row"><span class="sp-lbl"><img class="ico-snd" id="icoSfx" src="src/assets/img/ui/suara-on.png" alt="" aria-hidden="true">Efek suara</span><button class="sw" id="sw-sfxOn" data-k="sfxOn" role="switch" aria-label="Efek suara"></button></div>
+    <div class="sp-row"><span class="sp-lbl"><img class="ico-snd" id="icoSfx" src="src/assets/img/ui/suara-on.webp" alt="" aria-hidden="true">Efek suara</span><button class="sw" id="sw-sfxOn" data-k="sfxOn" role="switch" aria-label="Efek suara"></button></div>
     <div class="sp-slide"><label class="sp-lbl" for="vol-sfx">Volume efek <b id="val-sfx"></b></label><input type="range" id="vol-sfx" data-k="sfxVol" min="0" max="100" step="5"></div>
   </div>
 
@@ -78,14 +76,14 @@
 <!-- Cara Main -->
 <section class="scr" id="scrHelp"><div class="app">
   <div class="hdr"><span class="hexw"><button class="hex back" data-go="menu" aria-label="Kembali ke menu"></button></span><div class="ttl">Cara Main</div><span class="hdrSpacer"></span></div>
-  <img class="pageImg" src="src/assets/img/menu/cara_main.png" alt="">
+  <img class="pageImg" loading="lazy" src="src/assets/img/menu/cara_main.webp" alt="">
   <div class="pageBody" id="helpBody"></div>
 </div></section>
 
 <!-- Tentang -->
 <section class="scr" id="scrAbout"><div class="app">
   <div class="hdr"><span class="hexw"><button class="hex back" data-go="menu" aria-label="Kembali ke menu"></button></span><div class="ttl">Tentang</div><span class="hdrSpacer"></span></div>
-  <img class="pageImg pageImgSm" src="src/assets/img/menu/tentang.png" alt="">
+  <img class="pageImg pageImgSm" loading="lazy" src="src/assets/img/menu/tentang.webp" alt="">
   <div class="pageBody">
     <p>Detektif Grid adalah game puzzle deduksi misteri pembunuhan berbasis grid, mirip sudoku, dengan cerita dan karakter.</p>
     <p>Tempatkan semua orang di denah sesuai keterangan mereka, lalu tunjuk pelakunya: yang sendirian bersama korban di satu ruangan.</p>
