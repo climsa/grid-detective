@@ -218,6 +218,17 @@ function tapCard(id){
   S.focus=id;S.sel=S.sel===id?null:id;
   renderAll();
   const el=$('track').querySelector(`[data-id="${id}"]`);el&&el.scrollIntoView({behavior:'smooth',inline:'nearest',block:'nearest'});
+  revealClue();
+}
+/* Di layar pendek (≤ ±800px) kotak keterangan ada di bawah lipatan. Setelah kartu dipilih atau Bantuan dipakai, gulirkan halaman
+   seperlunya sampai panel keterangan terlihat penuh (kartu karakter tetap terlihat di atasnya). Tidak bergulir bila sudah terlihat. */
+function revealClue(){
+  const pn=document.querySelector('.cluePanel');if(!pn)return;
+  requestAnimationFrame(()=>{
+    const r=pn.getBoundingClientRect();if(r.top>=0&&r.bottom<=window.innerHeight-8)return;
+    const calm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    pn.scrollIntoView({behavior:calm?'auto':'smooth',block:'end',inline:'nearest'});
+  });
 }
 
 function tapCell(r,c){
@@ -320,16 +331,17 @@ function verdict(id){
   const vp=S.pos[lv.people.find(x=>x.victim).id],room=lv.roomInfo[b.cells[vp[0]][vp[1]].room].name;
   const P=loadProg(),prev=P.cases[lv.id]||{};
   P.cases[lv.id]={solved:true,best:prev.best?Math.min(prev.best,secs):secs,score:Math.max(prev.score||0,S.score)};P.last=lv.id;saveProg(P);
-  const hasNext=S.idx+1<LEVELS.length;
+  const nextIdx=nextAfter(S.idx),isSpecial=!MAIN_IDX.includes(S.idx); // 'berikutnya' mengikuti daftar Pilih Kasus; Mode Khusus 9×9 tidak ikut urutan
+  const hasNext=nextIdx!==undefined;
   renderBar();
   openModal(`<h2>Kasus terpecahkan!</h2>
     <p><b>${p.name}</b> (${p.role}) adalah pelakunya — hanya dia yang berdua dengan korban di <b>${room}</b>.</p>
     <div class="stats"><div><b>${S.score.toLocaleString('id-ID')}</b>Skor</div><div><b>${fmt(secs)}</b>Waktu</div><div><b>${S.hints}</b>Bantuan</div></div>
     ${S.code?`<p style="font-size:13px;margin:0 0 4px">Kode kasus ini: <b>${S.code}</b> — bagikan ke teman supaya mereka main susunan yang sama.</p>`:''}
     ${S.code?`<div class="row"><button class="btn" id="againBtn">🎲 Main lagi (posisi baru)</button></div>`:''}
-    <div class="row">${hasNext?`<button class="btn pri" id="nextBtn">Kasus berikutnya</button>`:`<button class="btn" disabled>Kasus baru segera hadir</button>`}
+    <div class="row">${hasNext?`<button class="btn pri" id="nextBtn">Kasus berikutnya</button>`:isSpecial?'':`<button class="btn" disabled>Kasus baru segera hadir</button>`}
     <button class="btn" id="listBtn">Daftar kasus</button></div>`);
-  if(hasNext)$('nextBtn').onclick=()=>{closeModal();startLevel(S.idx+1);};
+  if(hasNext)$('nextBtn').onclick=()=>{closeModal();startLevel(nextIdx);};
   if(S.code)$('againBtn').onclick=()=>{closeModal();startLevel(S.idx);};
   $('listBtn').onclick=()=>{closeModal();go('levels');};
 }
@@ -341,6 +353,7 @@ function hint(){ // petunjuk bertahap per karakter, dari umum ke kotak pasti (lo
   if(!target){investigate(false);return;}
   const h=hintFor(lv,sol,target.id,S.hint&&S.hint.id===target.id?S.hint.tier+1:1);
   S.hint={id:target.id,tier:h.tier};S.hints++;S.focus=target.id;S.sel=null;
+  revealClue();
   const pen=h.last?PEN.hint[2]:PEN.hint[1];penalize(pen);
   if(!h.last){toast(`${h.text} (−${pen}) Ketuk Bantuan lagi untuk petunjuk lebih jelas.`,4500);renderAll();return;}
   snapshot();
@@ -458,6 +471,8 @@ function renderSpecial(){
   bindCards(el,'special');
 }
 // kasus 1-4 pertama yang belum selesai dan terbuka; undefined bila semua sudah selesai
+/* Kasus utama berikutnya setelah indeks i menurut urutan daftar (MAIN_IDX), melewati yang terkunci; undefined bila i terakhir atau Mode Khusus. */
+function nextAfter(i){const k=MAIN_IDX.indexOf(i);return k<0?undefined:MAIN_IDX.slice(k+1).find(isOpenCase);}
 function nextCaseIdx(){const prog=loadProg().cases;return MAIN_IDX.find(i=>isOpenCase(i)&&!isSolved(i,prog));}
 // Mulai: lanjutkan kasus terakhir bila belum selesai (dan termasuk daftar utama); jika tidak, kasus pertama yang belum selesai
 function startCaseIdx(){
