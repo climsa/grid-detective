@@ -87,9 +87,9 @@ function startLevel(idx,seed){
      hints:0,score:BASE_SCORE,wrong:0,t0:null,done:false,phase:1};
   $('caseName').firstChild.textContent=lv.title;
   $('caseSub').textContent='Kasus '+(idx+1)+(code?' · Kode '+code:' · '+lv.location);
+  document.documentElement.style.setProperty('--cell',cellSize(b.C)+'px');
   $('frame').classList.toggle('noAxis',!SET.axis);
-  applyBoardSize();
-  setMode('place');renderAll();
+  setMode('place');renderAll();applyBoardSize(); // applyBoardSize: kelas zoom + tombol Perbesar/Perkecil papan
   const P=loadProg();P.last=lv.id;saveProg(P);
   showIntro();
   if(fellBack)setTimeout(()=>toast('Susunan acak gagal dibuat, kasus ini memakai clue tetap.',4500),400); // jarang; jangan diam-diam
