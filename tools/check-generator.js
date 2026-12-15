@@ -3,16 +3,18 @@
 // Seed tetap (deterministik), jadi hasil tes sama setiap kali dijalankan.
 // Dipanggil dari tools/validate-cases.js (npm test); bisa juga sendiri: node tools/check-generator.js [jumlahSeed]
 //
-// Catatan: generateCase() boleh mengembalikan null (game lalu memakai clue tetap). Itu bukan kegagalan
-// susunan, tetapi dihitung dan dilaporkan; tes gagal bila suatu kasus null lebih dari MAX_NULL_RATIO.
+// generateCase() tidak boleh mengembalikan null pada seed tetap tes (task #25: batas percobaan dinaikkan 60 -> 200). Tiga tambahan:
+//  - tools/golden-generator.json: hash susunan seed tetap dari generator SEBELUM perbaikan; harus sama persis (kode kasus
+//    acak yang sudah dibagikan ke pemain tetap menghasilkan susunan yang sama).
+//  - pasangan (kasus, seed) yang dulu null (dulunNull) harus kini menghasilkan susunan valid dengan solusi unik.
 'use strict';
 const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const root = path.join(__dirname, '..');
 const SEEDS = 8;               // seed per kasus (default); 41 kasus x 8 = sekitar 300 susunan
-const MAX_NULL_RATIO = 0.5;    // kasus yang gagal dibuat lebih dari separuh seed dianggap rusak
 const CLUE_TYPES = ['row', 'col', 'room', 'notRoom', 'on', 'beside'];
 const seedOf = (s) => 100000 + s * 7919; // 6 angka, seperti kode kasus di game
 
@@ -22,43 +24,63 @@ module.exports = function checkGenerator(fail, seedCount = SEEDS) {
     vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
   }
   const { LEVELS, solve, generateCase } = vm.runInContext('({LEVELS, solve, generateCase})', ctx);
-  const stats = { layouts: 0, nulls: 0, maxMs: 0, nullCases: [] };
+  const stats = { layouts: 0, nulls: 0, maxMs: 0, nullCases: [], golden: 0, dulunNull: 0 };
 
-  for (const tpl of LEVELS) {
-    let nulls = 0;
-    for (let s = 0; s < seedCount; s++) {
-      const seed = seedOf(s);
-      const tag = `generator ${tpl.id} seed ${seed}`;
-      const t0 = Date.now();
-      let g;
-      try { g = generateCase(tpl, seed); } catch (e) { fail(tpl, `${tag}: generateCase melempar error: ${e.message}`); continue; }
-      stats.maxMs = Math.max(stats.maxMs, Date.now() - t0);
-      if (!g) { nulls++; stats.nulls++; continue; }
-      stats.layouts++;
+  const hashOf = (g) => crypto.createHash('sha1').update(JSON.stringify(g.people) + JSON.stringify(g.sol)).digest('hex').slice(0, 12);
 
-      // Determinisme: seed yang sama harus memberi susunan yang sama (kode kasus bisa dibagikan).
-      if (s < 2) { // hanya 2 seed pertama per kasus, agar tes tidak dua kali lebih lama
-        const g2 = generateCase(tpl, seed);
-        if (!g2 || JSON.stringify(g2.people) !== JSON.stringify(g.people)) fail(tpl, `${tag}: tidak deterministik (seed sama, hasil beda)`);
-      }
+  // Satu (kasus, seed): periksa susunan; kembalikan hasil generateCase (atau null bila null/error).
+  function checkOne(tpl, seed, checkDeterminism) {
+    const tag = `generator ${tpl.id} seed ${seed}`;
+    const t0 = Date.now();
+    let g;
+    try { g = generateCase(tpl, seed); } catch (e) { fail(tpl, `${tag}: generateCase melempar error: ${e.message}`); return null; }
+    stats.maxMs = Math.max(stats.maxMs, Date.now() - t0);
+    if (!g) { stats.nulls++; stats.nullCases.push(`${tpl.id} ${seed}`); fail(tpl, `${tag}: generateCase mengembalikan null (batas percobaan habis)`); return null; }
+    stats.layouts++;
 
-      const lv = Object.assign({}, tpl, { people: g.people });
-      const sols = solve(lv, 3);
-      if (sols.length !== 1) { fail(tpl, `${tag}: ${sols.length} solusi menurut solver (harus tepat 1)`); continue; }
-      if (JSON.stringify(sols[0].pos) !== JSON.stringify(g.sol.pos) || sols[0].murderer !== g.sol.murderer) {
-        fail(tpl, `${tag}: solusi dari solver berbeda dengan g.sol`);
-      }
-      const ids = g.people.map((p) => p.id).join();
-      if (ids !== tpl.people.map((p) => p.id).join()) fail(tpl, `${tag}: daftar orang berubah`);
-      for (const p of g.people) {
-        if (p.victim) { if (p.clue && p.clue.length) fail(tpl, `${tag}: korban "${p.id}" punya clue`); continue; }
-        if (!Array.isArray(p.clue) || !p.clue.length) { fail(tpl, `${tag}: "${p.id}" tanpa clue`); continue; }
-        for (const k of p.clue) if (!CLUE_TYPES.includes(k.t)) fail(tpl, `${tag}: "${p.id}" clue jenis "${k.t}" tidak dikenal`);
-      }
+    // Determinisme: seed yang sama harus memberi susunan yang sama (kode kasus bisa dibagikan).
+    if (checkDeterminism) {
+      const g2 = generateCase(tpl, seed);
+      if (!g2 || JSON.stringify(g2.people) !== JSON.stringify(g.people)) fail(tpl, `${tag}: tidak deterministik (seed sama, hasil beda)`);
     }
-    if (nulls / seedCount > MAX_NULL_RATIO) fail(tpl, `generator gagal membuat susunan pada ${nulls} dari ${seedCount} seed (maks. ${MAX_NULL_RATIO * 100}%)`);
-    if (nulls) stats.nullCases.push(`${tpl.id} ${nulls}/${seedCount}`);
+
+    const lv = Object.assign({}, tpl, { people: g.people });
+    const sols = solve(lv, 3);
+    if (sols.length !== 1) { fail(tpl, `${tag}: ${sols.length} solusi menurut solver (harus tepat 1)`); return g; }
+    if (JSON.stringify(sols[0].pos) !== JSON.stringify(g.sol.pos) || sols[0].murderer !== g.sol.murderer) {
+      fail(tpl, `${tag}: solusi dari solver berbeda dengan g.sol`);
+    }
+    const ids = g.people.map((p) => p.id).join();
+    if (ids !== tpl.people.map((p) => p.id).join()) fail(tpl, `${tag}: daftar orang berubah`);
+    for (const p of g.people) {
+      if (p.victim) { if (p.clue && p.clue.length) fail(tpl, `${tag}: korban "${p.id}" punya clue`); continue; }
+      if (!Array.isArray(p.clue) || !p.clue.length) { fail(tpl, `${tag}: "${p.id}" tanpa clue`); continue; }
+      for (const k of p.clue) if (!CLUE_TYPES.includes(k.t)) fail(tpl, `${tag}: "${p.id}" clue jenis "${k.t}" tidak dikenal`);
+    }
+    return g;
   }
+
+  const byId = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
+  for (const tpl of LEVELS) {
+    for (let s = 0; s < seedCount; s++) checkOne(tpl, seedOf(s), s < 2); // determinisme hanya 2 seed pertama (hemat waktu)
+  }
+
+  // Kode kasus lama harus tetap menghasilkan susunan yang sama (hash dari generator sebelum task #25).
+  const golden = JSON.parse(fs.readFileSync(path.join(__dirname, 'golden-generator.json'), 'utf8'));
+  let goldenN = 0;
+  for (const [id, seeds] of Object.entries(golden.sama)) {
+    if (!byId[id]) continue; // kasus dihapus dari LEVELS: tidak ada yang bisa dicek
+    for (const [seed, want] of Object.entries(seeds)) {
+      const g = generateCase(byId[id], +seed);
+      goldenN++;
+      if (!g || hashOf(g) !== want) fail(byId[id], `generator ${id} seed ${seed}: susunan berubah dari versi sebelumnya (kode kasus yang sudah dibagikan jadi beda). Bila sengaja, perbarui tools/golden-generator.json`);
+    }
+  }
+  stats.golden = goldenN;
+
+  // Seed yang dulu null (batas 60 habis) harus kini menghasilkan susunan valid.
+  for (const [id, seed] of golden.dulunNull) if (byId[id]) checkOne(byId[id], seed, false);
+  stats.dulunNull = golden.dulunNull.length;
   return stats;
 };
 

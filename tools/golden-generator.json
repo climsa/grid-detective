@@ -1,0 +1,349 @@
+{
+ "_catatan": "Dihasilkan dari generator SEBELUM task #25 (batas 60 percobaan). sama: hash sha1(JSON(people)+JSON(sol)) 12 hex pertama untuk seed 100000+s*7919 (s<5); dulunNull: 14 pasangan (kasus, seed) yang dulu null pada s<100. Ubah isi file ini hanya bila sengaja mengubah hasil generator (kode kasus lama jadi tidak konsisten).",
+ "sama": {
+  "vila-kenanga": {
+   "100000": "b8b923cc340f",
+   "107919": "b19cdbd00af8",
+   "115838": "7e5a312b1bac",
+   "123757": "60271b4174af",
+   "131676": "1a6d7ecd8c34"
+  },
+  "kedai-senja": {
+   "100000": "19b4ac7cecd5",
+   "107919": "ab723b260ee6",
+   "115838": "ed2a52de86e1",
+   "123757": "a33db4077d06",
+   "131676": "fa32f9f0bb99"
+  },
+  "galeri-kota-tua": {
+   "100000": "c6c1b46c5769",
+   "107919": "9e6f42117599",
+   "115838": "bfd2ab0ca2a4",
+   "123757": "89f87586ef87",
+   "131676": "91b9f82dff0d"
+  },
+  "kapal-nusantara": {
+   "100000": "dd281d87d520",
+   "107919": "2be63d577824",
+   "115838": "3128e400b259",
+   "123757": "be34a7ff159a",
+   "131676": "4c2dba96a239"
+  },
+  "arisan-kue-terakhir": {
+   "100000": "b7d9af2702ec",
+   "107919": "ef22d145b8e6",
+   "115838": "51b8e01d252f",
+   "123757": "f6b0e19ae2ed",
+   "131676": "0ed7b47807d4"
+  },
+  "penginapan-kaki-gunung": {
+   "100000": "d07d5446d9ba",
+   "107919": "334240385953",
+   "115838": "b20768326a53",
+   "123757": "e78881808a9e",
+   "131676": "5d5efec12a98"
+  },
+  "siaran-terakhir-gunawan": {
+   "100000": "93b31e07d53f",
+   "107919": "c6af577e7ba4",
+   "115838": "65f5e6fb0aef",
+   "123757": "780cbaf1023a",
+   "131676": "9e37bfcf3618"
+  },
+  "hujan-kebun-teh": {
+   "100000": "c946f9949128",
+   "107919": "06af1f2faf8f",
+   "115838": "096f442d688c",
+   "123757": "e2385b6a0718",
+   "131676": "de7b5d51727a"
+  },
+  "kostum-pentas-tujuhbelasan": {
+   "100000": "4b9b350a1430",
+   "107919": "2791668bdb68",
+   "115838": "16e20654f0a5",
+   "123757": "cb5353203c1a",
+   "131676": "59fd7dad96fe"
+  },
+  "kain-batik-tertukar": {
+   "100000": "6de4cfe34804",
+   "107919": "69e0f87d225e",
+   "115838": "ec87c2fb8e3f",
+   "123757": "b3f227745400",
+   "131676": "e441c54df5f4"
+  },
+  "kereta-malam-surabaya": {
+   "100000": "d458ae754b72",
+   "107919": "9de32cdf546d",
+   "115838": "76e3a8f82eda",
+   "123757": "e86861ca7a45",
+   "131676": "172a26bc828d"
+  },
+  "joglo-lurah": {
+   "100000": "9ca04142cb28",
+   "107919": "5147a46443e5",
+   "115838": "f06aa53cb308",
+   "123757": "860df6a5693c",
+   "131676": "8b38d5090492"
+  },
+  "pesta-pernikahan-sunyi": {
+   "100000": "0085db229156",
+   "107919": "cdb0970f50b9",
+   "115838": "be022aefbe5b",
+   "123757": "5ea289395110",
+   "131676": "e8279e2bd97c"
+  },
+  "rahasia-bioskop-tua": {
+   "100000": "1478cacd9a2c",
+   "107919": "73379d47fdb7",
+   "115838": "677083837307",
+   "123757": "60fa821e5f4a",
+   "131676": "b10f6a40adfc"
+  },
+  "lomba-masak-kacau": {
+   "100000": "94e9845a73d9",
+   "107919": "a757aabb91de",
+   "115838": "e0f173cdb109",
+   "123757": "ded9274f9e2a",
+   "131676": "125858eed56c"
+  },
+  "festival-wayang-terakhir": {
+   "100000": "c007ab8bf8e0",
+   "107919": "af4402e90f6c",
+   "115838": "13c2a6f09879",
+   "123757": "c1872c56dc7c",
+   "131676": "1e6c0a560152"
+  },
+  "lampu-padam-perpustakaan": {
+   "100000": "fddf77683744",
+   "107919": "820e12e0b51b",
+   "115838": "b5cba59c0640",
+   "123757": "016e935191a5",
+   "131676": "1c6599baa367"
+  },
+  "opor-hilang-hajatan": {
+   "100000": "3586aedf51d6",
+   "107919": "ce9a75e4273c",
+   "115838": "811b66483998",
+   "123757": "d104c8a3cb83",
+   "131676": "38b351c3fc69"
+  },
+  "pelatih-terakhir-futsal": {
+   "100000": "9c8ff40f0896",
+   "107919": "d0d6a25370f7",
+   "115838": "5594b83ff951",
+   "123757": "93da92a5b021",
+   "131676": "bc3cb817c6af"
+  },
+  "kapal-terakhir-badai": {
+   "100000": "204a94a4975b",
+   "107919": "005299a3dc8b",
+   "115838": "b3aa5e00d8b1",
+   "123757": "04ba9e091950",
+   "131676": "61bb43692c0f"
+  },
+  "piala-hilang-hari-lomba": {
+   "100000": "22fd82a5b0b7",
+   "107919": "29bb34242136",
+   "115838": "6b4c13eaf03b",
+   "131676": "5b61168f382c"
+  },
+  "kondangan-salah-alamat": {
+   "100000": "0cc95b5d912a",
+   "107919": "20b9c32c4d2e",
+   "115838": "fbb9c8b6e0c6",
+   "123757": "913091776a6f",
+   "131676": "9a3d22313e9e"
+  },
+  "rumah-sakit-tua": {
+   "100000": "e0d43f8b8ec5",
+   "107919": "963c27b0488d",
+   "115838": "f393f2a2dfb6",
+   "123757": "4186c2477a75",
+   "131676": "f8d2c1cce80b"
+  },
+  "pasar-malam-keliling": {
+   "100000": "b5f5007a4fba",
+   "107919": "e49ac8bb0139",
+   "115838": "c552e56b944d",
+   "123757": "c136807b6056",
+   "131676": "5bbde6ad019f"
+  },
+  "reuni-sekolah-foto": {
+   "100000": "218c957593da",
+   "107919": "62c13674a985",
+   "115838": "cc85b56cd7b5",
+   "123757": "da6e2d47cecc",
+   "131676": "54f0fbdfad9f"
+  },
+  "surat-wasiat-villa-puncak": {
+   "100000": "e3e54a777fa6",
+   "107919": "41c1c7ae3428",
+   "115838": "cf60a03fd2ab",
+   "123757": "2f5127c57fc2",
+   "131676": "8beba871c8cb"
+  },
+  "warung-kelontong-rebutan": {
+   "100000": "eb1e526d0ec5",
+   "107919": "9123cadf2071",
+   "115838": "af8271c2fe1c",
+   "123757": "f6c70ed363fd",
+   "131676": "d66a84b01d8b"
+  },
+  "foto-pernikahan-terlarang": {
+   "100000": "fe65d6aa60d3",
+   "107919": "ba494e710216",
+   "115838": "a6583ba9ac50",
+   "123757": "e93ef1a79369",
+   "131676": "c7d07756446d"
+  },
+  "tambang-pasir-tanpa-izin": {
+   "100000": "51869499ef52",
+   "107919": "3f89538486ee",
+   "115838": "334bd3f60c64",
+   "123757": "e86b3f3e5f32",
+   "131676": "482f15bd8370"
+  },
+  "surat-suara-kantor-desa": {
+   "100000": "23c441839dc2",
+   "107919": "a4679f8b453a",
+   "115838": "fc2d74b696e1",
+   "123757": "1f8f73c34220",
+   "131676": "3a1c71be39bd"
+  },
+  "kontes-kucing-se-kecamatan": {
+   "100000": "e1aec133808d",
+   "107919": "581976cf4163",
+   "115838": "f062afa4124a",
+   "123757": "78cc2189f6a3",
+   "131676": "41f83b70d41f"
+  },
+  "warung-kopi-cak-sidik": {
+   "100000": "a6bbdd6a6e3d",
+   "107919": "2b955d097c3d",
+   "115838": "6fbb450ec550",
+   "123757": "a19f64646e47",
+   "131676": "96df42d05968"
+  },
+  "rumah-baca-bu-lastri": {
+   "100000": "11ce2cbb3571",
+   "107919": "736b28d8b0de",
+   "115838": "a92b9abac8f1",
+   "123757": "f823f6ddf3ac",
+   "131676": "1c49e8c1ff60"
+  },
+  "homestay-kabut-dieng": {
+   "100000": "09cc6dab962b",
+   "107919": "2152c5ba0e87",
+   "115838": "9fb970c5fa46",
+   "123757": "e40510e67c3d",
+   "131676": "e900c0adddd2"
+  },
+  "layangan-putus-balai-desa": {
+   "100000": "aefbf7cc9a09",
+   "107919": "3873c7bbb70f",
+   "115838": "d3eef077848d",
+   "123757": "f569b14a7f23",
+   "131676": "cb3911e840f0"
+  },
+  "bunga-layu-pameran-tanaman": {
+   "100000": "583550b72ce2",
+   "107919": "42aa7ca32f1f",
+   "115838": "494e3d41cb8a",
+   "123757": "051324c1ed7f",
+   "131676": "7b9219da9aab"
+  },
+  "lonceng-pabrik-gula": {
+   "100000": "47a568a03b10",
+   "107919": "0a5de6178c05",
+   "115838": "1f3cd64f1620",
+   "123757": "7bcbeb3588da",
+   "131676": "ac8b3b5428a1"
+  },
+  "panggung-dangdut-hajatan": {
+   "100000": "27ea3f649c87",
+   "107919": "2467557a4a80",
+   "115838": "63a8600d6021",
+   "123757": "e521f53ca0ae",
+   "131676": "6483270d0d4f"
+  },
+  "gudang-rempah-pelabuhan": {
+   "100000": "c33cb9fb517e",
+   "107919": "26c7db03def2",
+   "115838": "57b50bcc0dc9",
+   "123757": "31f269c05917",
+   "131676": "48b9fffa036f"
+  },
+  "dayung-terakhir-perahu-naga": {
+   "100000": "0090244ccba4",
+   "107919": "76b8c9597f8d",
+   "115838": "0c8a4babe65a",
+   "123757": "d29c76f4ba7f",
+   "131676": "4ea9855d4b88"
+  },
+  "subuh-pasar-terapung": {
+   "100000": "eee9d8c3dcf3",
+   "107919": "c81bbe6a330c",
+   "115838": "bc8b573b35cd",
+   "123757": "91af078a008d",
+   "131676": "66d24ac8ba23"
+  }
+ },
+ "dulunNull": [
+  [
+   "rahasia-bioskop-tua",
+   567221
+  ],
+  [
+   "pelatih-terakhir-futsal",
+   369246
+  ],
+  [
+   "pelatih-terakhir-futsal",
+   654330
+  ],
+  [
+   "kapal-terakhir-badai",
+   195028
+  ],
+  [
+   "kapal-terakhir-badai",
+   408841
+  ],
+  [
+   "piala-hilang-hari-lomba",
+   123757
+  ],
+  [
+   "piala-hilang-hari-lomba",
+   171271
+  ],
+  [
+   "piala-hilang-hari-lomba",
+   226704
+  ],
+  [
+   "piala-hilang-hari-lomba",
+   282137
+  ],
+  [
+   "piala-hilang-hari-lomba",
+   424679
+  ],
+  [
+   "piala-hilang-hari-lomba",
+   583059
+  ],
+  [
+   "piala-hilang-hari-lomba",
+   598897
+  ],
+  [
+   "piala-hilang-hari-lomba",
+   701844
+  ],
+  [
+   "piala-hilang-hari-lomba",
+   725601
+  ]
+ ]
+}
