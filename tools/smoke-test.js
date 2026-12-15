@@ -46,6 +46,17 @@ let step = 'memuat halaman';
   const cards = await page.locator('#levelList .lv').count();
   if (cards < 30) bad(`[Pilih Kasus] hanya ${cards} kartu kasus (harus 30)`);
 
+  step = 'riwayat (tombol Back)';
+  await page.evaluate(() => go('menu'));
+  await page.click('#scrMenu [data-go="levels"]');
+  await page.locator('#levelList .lv').first().click();
+  await page.evaluate(() => closeModal());
+  if (!(await shown()).includes('scrGame')) bad(`[${step}] kartu kasus tidak membuka permainan`);
+  for (const want of ['scrLevels', 'scrMenu']) { // Back dari kasus -> daftar kasus -> menu
+    await page.goBack().catch(() => {});
+    await page.waitForFunction((w) => document.getElementById(w).classList.contains('show'), want, { timeout: 3000 }).catch(() => bad(`[${step}] Back tidak kembali ke ${want}`));
+  }
+
   step = 'Mulai dan bermain';
   await page.evaluate(() => go('menu'));
   await page.click('#menuStart');
