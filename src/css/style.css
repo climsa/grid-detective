@@ -293,6 +293,8 @@ html.ts-xl .sheet h2{font-size:34px}html.ts-xl .sheet p{font-size:19px}
 .tip small .ico{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:3px}
 .mbtn .ico{display:inline-block;width:24px;height:24px;vertical-align:-6px;margin-right:8px}
 .ico-snd{display:inline-block;width:24px;height:24px;vertical-align:-6px;margin-right:8px}
+/* ikon sebaris di daftar Aturan/Cara Main (modal #sheet dan layar #helpBody): ikut tinggi teks; tanpa ini .ico memenuhi lebar daftar (±264–434px) */
+.sheet li .ico,.pageBody li .ico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:.25em}
 
 /* ---------- aksesibilitas: fokus keyboard & gerak ---------- */
 :focus-visible{outline:3px solid var(--hl);outline-offset:2px}
