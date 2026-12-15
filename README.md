@@ -218,6 +218,8 @@ Susunan acak dari `generator.js` dicek oleh `tools/check-generator.js` (dipanggi
 
 **Smoke test browser:** `npm ci && npm run test:smoke` membuka `index.html` (via `file://`) di Chrome headless lebar 360 px, lalu gagal bila ada error JS, aset wajib (CSS, script, ikon UI) gagal dimuat, layar menu/Pilih Kasus/Cara Main/Tentang/Pengaturan tidak terbuka, atau papan dan kartu karakter tidak terender di salah satu dari 41 kasus (termasuk scroll horizontal). Sprite benda dan portrait karakter bersifat opsional (ada fallback emoji), jadi tidak dihitung. Satu-satunya dependensi dev adalah `playwright-core` (tanpa unduhan browser); browser dipakai dari mesin: Google Chrome (default) atau `CHROME_PATH=/jalur/chrome`. Game sendiri tetap tanpa langkah build.
 
+**Uji UI temuan audit:** `node tools/check-ui-audit.js` (butuh `npm ci` dan Chrome; `CHROME_PATH=/jalur/chrome` untuk Chromium lokal) mengulang langkah A-01 dan A-02 dari `docs/AUDIT.md` di browser headless: "Kasus berikutnya" mengikuti urutan Pilih Kasus (Mode Khusus 9×9 tidak ikut), dan di 360×740 serta 360×640 keterangan karakter terpilih terlihat penuh. Tidak termasuk `npm test`.
+
 ## Catatan
 
 - Kode kasus hanya konsisten selama denah dan generator tidak berubah.
