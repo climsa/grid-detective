@@ -210,7 +210,9 @@ Catatan: 🎲 (acak ulang kode kasus, "Main lagi") belum punya ikon di set ini d
 
 `npm test` juga mengecek **petunjuk bertahap** (`hintList`/`hintFor` di `src/js/engine.js`, dicek oleh `tools/check-hints.js`) untuk setiap kasus (termasuk 9×9) dan 3 susunan acak per kasus: setiap kondisi petunjuk harus benar untuk solusi unik, tingkat awal menyisakan minimal 2 kotak kandidat dan makin menyempit, tingkat terakhir adalah kotak jawaban, dan memakai petunjuk sampai habis menghasilkan tepat solusi unik.
 
-Satu kasus saja: `node tools/validate-cases.js --id <id>` atau `--file <berkas.js>` (lihat "Menambah kasus"); mode satu kasus tidak menjalankan tes petunjuk dan tes generator.
+`npm test` juga menguji **penyimpanan progres** (`tools/check-progress.js`, memakai kode progres di `src/js/ui.js` apa adanya lewat `node:vm` dengan localStorage palsu): simpan lalu muat, format tersimpan persis (`GOLDEN`), migrasi tiap versi format lama (fixture), JSON rusak, tipe salah, versi tak dikenal, localStorage hilang atau melempar error, dan reset. Bila format progres berubah, tes gagal dengan pesan jelas sampai `PROG_V` dinaikkan, migrasi di `loadProg()` ditambahkan, dan fixture versi baru ditambahkan (fixture lama jangan dihapus).
+
+Satu kasus saja: `node tools/validate-cases.js --id <id>` atau `--file <berkas.js>` (lihat "Menambah kasus"); mode satu kasus tidak menjalankan tes petunjuk, progres, dan generator.
 
 Susunan acak dari `generator.js` dicek oleh `tools/check-generator.js` (dipanggil `npm test`, juga bisa sendiri: `node tools/check-generator.js [jumlah seed]`): untuk tiap kasus 8 seed tetap, setiap susunan yang dihasilkan harus punya tepat 1 solusi menurut solver dan sama dengan solusi yang diklaim generator, seed yang sama memberi hasil yang sama, dan bentuk datanya benar. `generateCase()` boleh mengembalikan `null` (game lalu memakai clue tetap); tes melaporkan jumlahnya dan gagal bila satu kasus null pada lebih dari separuh seed. Tambahan waktu sekitar 6 detik.
 
