@@ -133,7 +133,7 @@ if (!wantId && !wantFile) {
 // Hanya pada validasi penuh; mode --id/--file memeriksa satu kasus saja.
 if (!wantId && !wantFile) {
   const gen = require('./check-generator')(fail);
-  console.log(`\nGenerator: ${gen.layouts} susunan acak dicek, ${gen.nulls} seed null (game memakai clue tetap)${gen.nullCases.length ? ': ' + gen.nullCases.join(', ') : ''}.`);
+  console.log(`\nGenerator: ${gen.layouts} susunan acak dicek, ${gen.nulls} null, ${gen.golden} kode kasus lama sama persis, ${gen.dulunNull} seed yang dulu null kini valid; panggilan terlama ${gen.maxMs} ms.`);
 }
 
 console.log(wantId || wantFile ? `\n${checked} kasus diperiksa.` : `\n${checked} kasus diperiksa (${main.length} utama, ${special.length} khusus 9×9).`);

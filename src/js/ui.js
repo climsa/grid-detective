@@ -62,11 +62,11 @@ let S=null;
 function cellSize(C){const w=Math.min(window.innerWidth,480)-(window.innerWidth<=380?16+8:24+16)-(SET.axis?16:0); /* ≤380px: padding .app 8px & bingkai 4px (lihat style.css) */return Math.max(28,Math.min(60,Math.floor(w/C)));}
 const newSeed=()=>100000+Math.floor(Math.random()*900000);
 function startLevel(idx,seed){
-  let lv=LEVELS[idx],sol=validLevels[idx],code=null;
+  let lv=LEVELS[idx],sol=validLevels[idx],code=null,fellBack=false;
   if(SET.random){ // susunan acak: orang & denah sama, posisi + clue baru (jawaban tetap tunggal)
     code=seed||newSeed();
     const g=generateCase(lv,code);
-    if(g){lv=Object.assign({},lv,{people:g.people});sol=g.sol;}else code=null;
+    if(g){lv=Object.assign({},lv,{people:g.people});sol=g.sol;}else{code=null;fellBack=true;}
   }
   const b=buildBoard(lv);
   S={idx,lv,b,sol,code,pos:{},marks:new Set(),notes:{},sel:null,focus:null,mode:'place',undo:[],redo:[],
@@ -78,6 +78,7 @@ function startLevel(idx,seed){
   setMode('place');renderAll();
   const P=loadProg();P.last=lv.id;saveProg(P);
   showIntro();
+  if(fellBack)setTimeout(()=>toast('Susunan acak gagal dibuat, kasus ini memakai clue tetap.',4500),400); // jarang; jangan diam-diam
 }
 function renderAll(){renderBoard();renderCards();renderClue();renderBar();}
 

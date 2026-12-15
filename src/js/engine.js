@@ -38,18 +38,38 @@ function murdererOf(lv,b,pos){
   const others=lv.people.filter(p=>!p.victim&&pos[p.id]&&b.cells[pos[p.id][0]][pos[p.id][1]].room===room);
   return others.length===1?others[0].id:null;
 }
-function solve(lv,limit=2){
-  const b=buildBoard(lv),P=lv.people;
-  const cand=P.map(p=>{const o=[];for(let r=0;r<b.R;r++)for(let c=0;c<b.C;c++)if(clueOk(b,p,r,c))o.push([r,c]);return o;});
+/* cache (opsional, hanya untuk pemanggil yang memanggil solve() berulang pada denah yang sama, mis. generator.js):
+   {b: papan yang sudah dibangun, m: WeakMap larik-clue -> daftar kotak kandidat}. Hasil solve() tidak berubah
+   (urutan kandidat dan urutan solusi sama persis); hanya menghindari menghitung ulang kandidat untuk larik clue yang sama.
+   Larik clue yang sudah masuk cache tidak boleh diubah isinya (ganti dengan larik baru). */
+const NO_CLUE=[];
+function candidates(b,p,cache){
+  const key=p.clue||NO_CLUE,m=cache&&(cache.m||(cache.m=new WeakMap()));
+  let o=m&&m.get(key);if(o)return o;
+  o=[];for(let r=0;r<b.R;r++)for(let c=0;c<b.C;c++)if(clueOk(b,p,r,c))o.push([r,c]);
+  if(m)m.set(key,o);return o;
+}
+function solve(lv,limit=2,cache){
+  const b=cache?(cache.b||(cache.b=buildBoard(lv))):buildBoard(lv),P=lv.people;
+  const cand=P.map(p=>candidates(b,p,cache));
   const order=P.map((_,i)=>i).sort((a,z)=>cand[a].length-cand[z].length);
-  const uR=new Set(),uC=new Set(),pos={},sols=[];
+  /* Pencarian mundur dengan larik (bukan Set/objek + delete) agar cepat; urutan penelusuran dan urutan solusi SAMA persis
+     dengan versi sebelumnya (kandidat berurutan baris->kolom, orang diurutkan menurut jumlah kandidat). */
+  const n=order.length,uR=new Uint8Array(b.R),uC=new Uint8Array(b.C),pr=new Int16Array(n),pc=new Int16Array(n),sols=[];
+  const vi=P.findIndex(p=>p.victim);
   (function rec(k){
     if(sols.length>=limit)return;
-    if(k===order.length){const m=murdererOf(lv,b,pos);if(m)sols.push({pos:{...pos},murderer:m});return;}
+    if(k===n){
+      // sama dengan murdererOf(): pembunuh = satu-satunya orang selain korban yang sekamar dengan korban
+      const room=b.cells[pr[vi]][pc[vi]].room;let m=null,cnt=0;
+      for(let q=0;q<n;q++){const i=order[q];if(i!==vi&&b.cells[pr[i]][pc[i]].room===room){cnt++;m=P[i].id;}}
+      if(cnt===1){const pos={};for(let q=0;q<n;q++){const i=order[q];pos[P[i].id]=[pr[i],pc[i]];}sols.push({pos,murderer:m});}
+      return;
+    }
     const i=order[k];
     for(const [r,c] of cand[i]){
-      if(uR.has(r)||uC.has(c))continue;
-      uR.add(r);uC.add(c);pos[P[i].id]=[r,c];rec(k+1);uR.delete(r);uC.delete(c);delete pos[P[i].id];
+      if(uR[r]||uC[c])continue;
+      uR[r]=1;uC[c]=1;pr[i]=r;pc[i]=c;rec(k+1);uR[r]=0;uC[c]=0;
     }
   })(0);
   return sols;

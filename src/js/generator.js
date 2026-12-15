@@ -3,6 +3,11 @@
    generateCase(lv, seed) -> {people:[...dengan clue baru], sol:{pos, murderer}}
    Deterministik: seed yang sama -> susunan & clue yang sama (bisa dibagikan sebagai kode). */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+/* Batas percobaan. Tiap percobaan memakai aliran rnd yang sama secara berurutan dan fungsi berhenti di percobaan pertama yang
+   berhasil, jadi menaikkan batas TIDAK mengubah hasil seed yang sudah berhasil dalam 60 percobaan (kode kasus yang sudah dibagikan
+   tetap sama); hanya seed yang dulu null (60 habis) kini diberi percobaan tambahan. Pengukuran: median 8–20 percobaan, terburuk ±165
+   pada 1600 seed kasus tersulit; 200 cukup. Jangan turunkan di bawah 60 dan jangan ubah urutan pemakaian rnd di dalam percobaan. */
+const MAX_ATTEMPTS=200;
 function generateCase(tpl,seed){
   const rnd=mulberry32(seed>>>0);
   const pick=a=>a[Math.floor(rnd()*a.length)];
@@ -33,13 +38,14 @@ function generateCase(tpl,seed){
     out.push({c:[{t:'room',v:room},{t:'row',v:r}],w:1},{c:[{t:'room',v:room},{t:'col',v:c}],w:1});
     return out;
   }
+  const sc={b}; // cache solver: denah sama sepanjang pembuatan, hanya clue yang berganti
   const holds=(cl,r,c)=>b.walkable(b.cells[r][c])&&cl.every(k=>condOk(b,k,r,c));
-  for(let attempt=0;attempt<60;attempt++){
+  for(let attempt=0;attempt<MAX_ATTEMPTS;attempt++){
     const truth=randomSolution();if(!truth)break;
     const opts={};P.forEach(p=>{if(!p.victim)opts[p.id]=cands(...truth[p.id]);});
     P.forEach(p=>{p.clue=p.victim?undefined:wpick(opts[p.id].filter(o=>o.c.length===1&&!isRC(o.c)&&o.c[0].t!=='notRoom'));});
     for(let step=0;step<80;step++){
-      const sols=solve(lv,2);
+      const sols=solve(lv,2,sc);
       const alt=sols.find(s=>P.some(p=>s.pos[p.id][0]!==truth[p.id][0]||s.pos[p.id][1]!==truth[p.id][1]));
       if(!alt){
         const S=P.filter(p=>!p.victim),txt=S.map(p=>JSON.stringify(p.clue));
