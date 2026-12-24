@@ -4,7 +4,7 @@
    Ikon UI memakai PNG seragam di src/assets/img/ui/ (256×256, gaya outline gelap + isi pastel).
    Ukuran diatur CSS (.ico, .hex .ico, .sq .ico, .rnd .ico). Tabel nama file & fungsi ada di README. */
 const ICON_DIR='src/assets/img/ui/';
-const ico=(name,cls='ico')=>`<img class="${cls}" src="${ICON_DIR}${name}.png" alt="" aria-hidden="true" draggable="false">`;
+const ico=(name,cls='ico')=>`<img class="${cls}" src="${ICON_DIR}${name}.webp" alt="" aria-hidden="true" draggable="false">`;
 const IC={
   back:ico('kembali'), gear:ico('pengaturan'), undo:ico('undo'), redo:ico('redo'),
   eraser:ico('penghapus'), reset:ico('reset'), check:ico('selidiki'), x:ico('tanda-x'),
@@ -19,10 +19,10 @@ document.querySelectorAll('.hex.back').forEach(b=>b.innerHTML=IC.back);
 
 /* ======================= STATE & UI ======================= */
 const $=id=>document.getElementById(id);
-/* Portrait karakter: src/assets/img/char/char_<id>.png (256×256, latar transparan).
+/* Portrait karakter: src/assets/img/char/char_<id>.webp (256×256, latar transparan).
    Lingkaran berwarna (p.color) ada di belakangnya. Tanpa file, emoji avatar lama dipakai:
    onload menandai induk (.has-por) agar emoji disembunyikan, onerror membuang <img>. */
-const portrait=p=>`<span class="emo">${p.avatar}</span><img class="por" src="src/assets/img/char/char_${p.id}.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-por')" onerror="this.remove()">`;
+const portrait=p=>`<span class="emo">${p.avatar}</span><img class="por" src="src/assets/img/char/char_${p.id}.webp" alt="" draggable="false" onload="this.parentNode.classList.add('has-por')" onerror="this.remove()">`;
 const store={get(k,d){try{const v=localStorage.getItem('dgrid:'+k);return v?JSON.parse(v):d;}catch(e){return d;}},
              set(k,v){try{localStorage.setItem('dgrid:'+k,JSON.stringify(v));}catch(e){}}};
 /* Progres disimpan di 'dgrid:progress' dengan versi: {v:1, cases:{<id kasus>:{solved,best,score}}, last:<id kasus terakhir dimainkan>}.
@@ -47,7 +47,7 @@ function loadProg(){
 const saveProg=P=>store.set('progress',P);
 /* Pengaturan disimpan di satu objek 'dgrid:settings'. Kunci lama (conflict, strike, axis, random)
    tetap terbaca; kunci baru diisi default bila belum ada. */
-const SET_DEFAULT={conflict:true,strike:true,axis:true,random:true,musicOn:true,musicVol:70,sfxOn:true,sfxVol:80,textSize:'normal'};
+const SET_DEFAULT={conflict:true,strike:true,axis:true,random:true,musicOn:true,musicVol:70,sfxOn:true,sfxVol:80,textSize:'normal',zoom:false};
 const clampVol=v=>Math.min(100,Math.max(0,Math.round(+v)||0));
 const SET=Object.assign({},SET_DEFAULT,(v=>isObj(v)?v:{})(store.get('settings',{})));
 SET.musicVol=clampVol(SET.musicVol);SET.sfxVol=clampVol(SET.sfxVol);
@@ -59,26 +59,70 @@ let S=null;
 
 /* Ukuran sel papan dihitung dari lebar tersedia (layar − padding .app − padding bingkai − ruang nomor sumbu).
    Batas bawah 28px: di 320px papan 9×9 harus tetap muat; batas bawah 34px lama membuat papan melebar. */
-function cellSize(C){const w=Math.min(window.innerWidth,480)-(window.innerWidth<=380?16+8:24+16)-(SET.axis?16:0); /* ≤380px: padding .app 8px & bingkai 4px (lihat style.css) */return Math.max(28,Math.min(60,Math.floor(w/C)));}
+function fitCell(C){const w=Math.min(window.innerWidth,480)-(window.innerWidth<=380?16+8:24+16)-(SET.axis?16:0); /* ≤380px: padding .app 8px & bingkai 4px (lihat style.css) */return Math.max(28,Math.min(60,Math.floor(w/C)));}
+/* Papan yang muat layar punya sel < TOUCH px (8×8 dan 9×9 di ≤360px) → boleh diperbesar: sel TOUCH px dan papan digeser di dalam bingkainya. */
+const TOUCH=44;
+const canZoom=C=>fitCell(C)<TOUCH;
+const cellSize=C=>SET.zoom&&canZoom(C)?TOUCH:fitCell(C);
+function applyBoardSize(){
+  if(!S)return;
+  const C=S.b.C,z=!!SET.zoom&&canZoom(C),bw=$('boardWrap'),zb=$('zoomBtn');
+  document.documentElement.style.setProperty('--cell',cellSize(C)+'px');
+  bw.classList.toggle('zoomed',z);
+  $('zoomRow').hidden=!canZoom(C);
+  zb.setAttribute('aria-pressed',z?'true':'false');
+  zb.textContent=z?'Perkecil papan':'Perbesar papan';
+  if(!z){bw.scrollLeft=0;bw.scrollTop=0;}
+}
 const newSeed=()=>100000+Math.floor(Math.random()*900000);
-function startLevel(idx,seed){
+/* Permainan yang sedang berjalan (bentuk data & pemeriksaan: savegame.js). Disimpan setelah tiap langkah, dan saat halaman disembunyikan. */
+const loadGames=()=>readGames(store.get('games',null));
+function saveGame(){ // hanya bila sudah dimulai, belum selesai, dan pemain sudah melakukan sesuatu
+  if(!S||!S.started||S.done)return;
+  if(!S.dirty&&!(Object.keys(S.pos).length||S.marks.size||Object.keys(S.notes).length||S.hints||S.score<BASE_SCORE))return;
+  S.dirty=true;
+  const g=loadGames();g[S.lv.id]=packGame(S,playedMs());store.set('games',{v:GAME_V,games:g});
+}
+function dropGame(id){const g=loadGames();if(!(id in g))return;delete g[id];store.set('games',{v:GAME_V,games:g});}
+/* Waktu bermain: S.ms terkumpul + potongan yang sedang berjalan sejak S.t0 (null = jeda).
+   Jalan hanya bila permainan sudah dimulai, layar permainan tampil, dan halaman terlihat. */
+const playedMs=()=>S.ms+(S.t0===null?0:Math.max(0,Date.now()-S.t0));
+function syncTimer(){
+  if(!S)return;
+  const run=S.started&&!S.done&&!document.hidden&&$('scrGame').classList.contains('show');
+  if(run){if(S.t0===null)S.t0=Date.now();}
+  else if(S.t0!==null){S.ms=playedMs();S.t0=null;saveGame();}
+  $('timer').textContent=fmt(elapsed());
+}
+/* seed: kode kasus tertentu (tautan/kode teman). fresh: abaikan permainan tersimpan dan buat susunan baru. */
+function startLevel(idx,seed,fresh){
+  const saved=fresh?null:loadGames()[LEVELS[idx].id],use=savedCodeOk(saved)&&(!seed||saved.code===seed)?saved:null;
+  const asked=seed;
   let lv=LEVELS[idx],sol=validLevels[idx],code=null,fellBack=false;
-  if(SET.random){ // susunan acak: orang & denah sama, posisi + clue baru (jawaban tetap tunggal)
+  if(use)seed=use.code;
+  if(use?use.code!==null:(SET.random||seed)){ // susunan acak (juga bila kode kasus datang dari tautan #/kasus/<id>/<kode>): orang & denah sama, posisi + clue baru (jawaban tetap tunggal)
     code=seed||newSeed();
     const g=generateCase(lv,code);
     if(g){lv=Object.assign({},lv,{people:g.people});sol=g.sol;}else{code=null;fellBack=true;}
   }
   const b=buildBoard(lv);
   S={idx,lv,b,sol,code,pos:{},marks:new Set(),notes:{},sel:null,focus:null,mode:'place',undo:[],redo:[],
-     hints:0,score:BASE_SCORE,wrong:0,t0:null,done:false,phase:1};
+     hints:0,score:BASE_SCORE,wrong:0,t0:null,ms:0,started:false,dirty:false,done:false,phase:1};
+  if(use){
+    const g=sol&&code===use.code?unpackGame(use,lv,b,{hints:MAX_HINTS,score:BASE_SCORE}):null;
+    if(!g){dropGame(lv.id);startLevel(idx,asked,true);return;} // rusak, atau kasusnya sudah berubah: mulai dari awal
+    Object.assign(S,g,{dirty:true});
+  }
   $('caseName').firstChild.textContent=lv.title;
-  $('caseSub').textContent='Kasus '+(idx+1)+(code?' · Kode '+code:' · '+lv.location);
+  $('caseSub').textContent=caseLabel(idx)+(code?' · Kode '+code:' · '+lv.location);
   document.documentElement.style.setProperty('--cell',cellSize(b.C)+'px');
   $('frame').classList.toggle('noAxis',!SET.axis);
-  setMode('place');renderAll();
+  setMode('place');renderAll();applyBoardSize(); // applyBoardSize: kelas zoom + tombol Perbesar/Perkecil papan
   const P=loadProg();P.last=lv.id;saveProg(P);
-  showIntro();
+  $('timer').textContent=fmt(elapsed());
+  if(use)showResume();else showIntro();
   if(fellBack)setTimeout(()=>toast('Susunan acak gagal dibuat, kasus ini memakai clue tetap.',4500),400); // jarang; jangan diam-diam
+  navTo(gameHash(),pushNext?'push':'replace');pushNext=false; // alamat kasus (+ kode) = tautan langsung
 }
 function renderAll(){renderBoard();renderCards();renderClue();renderBar();}
 
@@ -90,6 +134,7 @@ function renderBar(){
   $('hintW').querySelector('.cnt')?.remove();
   $('hintW').insertAdjacentHTML('beforeend',`<span class="cnt">${left}</span>`);
   $('hintW').classList.toggle('dis',left<=0);
+  saveGame(); // renderBar dipanggil setelah setiap langkah dan pengurangan skor
 }
 
 function renderBoard(){
@@ -133,7 +178,7 @@ function renderBoard(){
     el.style.setProperty('--sx',w>h?1+(w/h-1)*.75:1);el.style.setProperty('--sy',h>w?1+(h/w-1)*.75:1);
     if(k.rug){el.className='obj rug';el.style.setProperty('--rug',o.color||'#b5523b');}
     else el.className='obj '+(k.walkable?'seat':'solid');
-    // sprite: src/assets/img/obj/obj_<kind>.png, mengisi seluruh area w×h benda.
+    // sprite: src/assets/img/obj/obj_<kind>.webp, mengisi seluruh area w×h benda.
     // Tanpa sprite: karpet/tikar kembali digambar CSS (warna o.color), benda lain kembali ke emoji.
     const img=new Image();
     img.className='spr';img.alt='';img.draggable=false;
@@ -143,7 +188,7 @@ function renderBoard(){
       else el.insertAdjacentHTML('beforeend',`<span class="em">${k.emoji||''}</span>`);
     };
     if(k.rug)el.classList.add('spr-on');
-    img.src=`src/assets/img/obj/obj_${o.kind}.png`;
+    img.src=`src/assets/img/obj/obj_${o.kind}.webp`;
     el.appendChild(img);
     el.dataset.obj=i;bd.appendChild(el);
   });
@@ -327,7 +372,7 @@ function verdict(id){
       <div class="row"><button class="btn pri" id="again">Tuduh lagi</button></div>`);
     $('again').onclick=accuse;return;
   }
-  S.done=true;
+  S.done=true;syncTimer();dropGame(lv.id);
   const secs=elapsed();
   const vp=S.pos[lv.people.find(x=>x.victim).id],room=lv.roomInfo[b.cells[vp[0]][vp[1]].room].name;
   const P=loadProg(),prev=P.cases[lv.id]||{};
@@ -344,7 +389,7 @@ function verdict(id){
     <button class="btn" id="listBtn">Daftar kasus</button></div>`);
   if(hasNext)$('nextBtn').onclick=()=>{closeModal();startLevel(nextIdx);};
   if(S.code)$('againBtn').onclick=()=>{closeModal();startLevel(S.idx);};
-  $('listBtn').onclick=()=>{closeModal();go('levels');};
+  $('listBtn').onclick=()=>{closeModal();goBack(gameOrigin==='special'?'#/khusus':'#/kasus');};
 }
 
 function hint(){ // petunjuk bertahap per karakter, dari umum ke kotak pasti (logika di engine.js: hintFor)
@@ -366,20 +411,30 @@ function hint(){ // petunjuk bertahap per karakter, dari umum ke kotak pasti (lo
 }
 
 /* ---------- modals ---------- */
+function startPlay(){closeModal();S.started=true;syncTimer();}
+function showResume(){
+  const {lv}=S;
+  openModal(`<h2>Lanjutkan permainan?</h2><p><b>${lv.title}</b> belum selesai.</p>
+    <div class="stats"><div><b>${Object.keys(S.pos).length}/${lv.people.length}</b>Ditempatkan</div><div><b>${S.score.toLocaleString('id-ID')}</b>Skor</div><div><b>${fmt(elapsed())}</b>Waktu</div></div>
+    <div class="row"><button class="btn" id="freshBtn">Mulai baru</button><button class="btn pri" id="resumeBtn">Lanjutkan</button></div>`,true);
+  $('resumeBtn').onclick=startPlay;
+  $('freshBtn').onclick=()=>startLevel(S.idx,undefined,true);
+}
 function showIntro(){
   const {lv}=S;
-  openModal(`<div class="det"><div class="f">${IC.detective}</div><div><h2 style="margin:0">${lv.title}</h2><span style="color:#b9b3ff;font-weight:600;font-size:13px">Kasus ${S.idx+1} · ${lv.location}</span></div></div>
+  openModal(`<div class="det"><div class="f">${IC.detective}</div><div><h2 style="margin:0">${lv.title}</h2><span style="color:#b9b3ff;font-weight:600;font-size:13px">${caseLabel(S.idx)} · ${lv.location}</span></div></div>
     <p>${lv.intro}</p>
     ${lv.story?`<div class="story"><p><b>Latar:</b> ${lv.story.latar}</p><p><b>Motif:</b> ${lv.story.motif}</p></div>`:''}
     <p style="font-size:14px">${lv.people.length-1} tersangka · ${Object.keys(lv.roomInfo).length} ruangan · denah ${lv.rooms.length}×${lv.rooms[0].length}</p>
     ${S.code?`<div class="codeBox"><div><small>Kode kasus</small><b>${S.code}</b></div><button class="btn" id="rerollBtn">🎲 Acak lagi</button></div>
     <div class="codeIn"><input id="codeInput" inputmode="numeric" maxlength="6" placeholder="Punya kode dari teman?"><button class="btn" id="useCode">Pakai</button></div>`:''}
+    ${loadGames()[lv.id]?'<p class="note" id="replaceNote">Permainan tersimpan untuk kasus ini diganti begitu kamu membuat langkah pertama.</p>':''}
     <div class="row"><button class="btn" id="rulesBtn">Aturan</button><button class="btn pri" id="goBtn">Mulai</button></div>`,true);
   if(S.code){
-    $('rerollBtn').onclick=()=>startLevel(S.idx);
+    $('rerollBtn').onclick=()=>startLevel(S.idx,undefined,true);
     $('useCode').onclick=()=>{const v=+$('codeInput').value.trim();if(!(v>=100000&&v<=999999)){toast('Kode harus 6 angka');return;}startLevel(S.idx,v);};
   }
-  $('goBtn').onclick=()=>{closeModal();if(!S.t0)S.t0=Date.now();showBanner(1,'TEMPATKAN TERSANGKA');};
+  $('goBtn').onclick=()=>{startPlay();showBanner(1,'TEMPATKAN TERSANGKA');};
   $('rulesBtn').onclick=()=>showHelp(true);
 }
 /* ---------- Cara Main & Pengaturan (dipakai modal di permainan dan layar menu) ---------- */
@@ -393,12 +448,12 @@ function helpHTML(){return `<ul>
       <li>${IC.pencil} <b>Pensil (simulasi)</b>: pilih karakter, lalu ketuk beberapa kotak sebagai kandidat posisinya. Catatan kecil ini tidak dihitung saat diperiksa. Ketuk lagi untuk menghapus. Saat orang ditempatkan sungguhan, catatannya hilang otomatis.</li>
       <li>${IC.x} <b>Tanda X</b>: tandai kotak yang kamu yakini kosong.</li>
       <li>Penghapus: ketuk orang/tanda X untuk menghapusnya.</li>
-      <li>${IC.lens} Bantuan bertahap (maks. ${MAX_HINTS}): arah umum dulu, lalu makin jelas sampai kotak pasti; tiap tingkat mengurangi skor. ${IC.check} Selidiki mengurangi skor jika salah.</li>
+      <li>${IC.lens} Bantuan bertahap (maks. ${MAX_HINTS} ketukan): petunjuk arah dulu (−${PEN.hint[1]} skor tiap ketukan), lalu makin jelas sampai kotak pasti (−${PEN.hint[2]}). Membatalkan (undo) tidak mengembalikan Bantuan yang sudah dipakai maupun skornya. ${IC.check} Selidiki mengurangi ${PEN.check} skor jika belum tepat; menuduh orang yang salah mengurangi ${PEN.accuse}.</li>
       <li>Ketuk benda untuk melihat namanya.</li></ul>
     `;}
 function showHelp(fromIntro){
   openModal(`<h2>Aturan main</h2>${helpHTML()}<div class="row"><button class="btn pri" id="okBtn">Mengerti</button></div>`,true);
-  $('okBtn').onclick=()=>{if(fromIntro&&!S.t0)showIntro();else closeModal();};
+  $('okBtn').onclick=()=>{if(fromIntro&&!S.started)showIntro();else closeModal();};
 }
 /* ---------- halaman pengaturan: layar scrSettings (bukan modal), dibuka dari menu utama & dari dalam kasus ---------- */
 let setFrom='menu'; // layar asal; tombol kembali di Pengaturan kembali ke sana
@@ -407,7 +462,7 @@ function applySettings(){ // menerapkan pengaturan saat ini ke tampilan & audio
   const root=document.documentElement;
   root.classList.remove('ts-l','ts-xl');if(TS_CLASS[SET.textSize])root.classList.add(TS_CLASS[SET.textSize]);
   $('frame').classList.toggle('noAxis',!SET.axis);
-  if(S)root.style.setProperty('--cell',cellSize(S.b.C)+'px');
+  applyBoardSize();
   audioApply(SET);
   syncSettingsUI();
 }
@@ -417,8 +472,8 @@ function syncSettingsUI(){
   const vm=$('vol-music'),vs=$('vol-sfx');
   vm.value=SET.musicVol;vs.value=SET.sfxVol;vm.disabled=!SET.musicOn;vs.disabled=!SET.sfxOn;
   $('val-music').textContent=SET.musicVol+'%';$('val-sfx').textContent=SET.sfxVol+'%';
-  $('icoMusic').src=ICON_DIR+(SET.musicOn?'suara-on.png':'suara-off.png');
-  $('icoSfx').src=ICON_DIR+(SET.sfxOn?'suara-on.png':'suara-off.png');
+  $('icoMusic').src=ICON_DIR+(SET.musicOn?'suara-on.webp':'suara-off.webp');
+  $('icoSfx').src=ICON_DIR+(SET.sfxOn?'suara-on.webp':'suara-off.webp');
 }
 function setSetting(k,v){
   SET[k]=v;store.set('settings',SET);applySettings();
@@ -427,13 +482,13 @@ function setSetting(k,v){
 function openSettings(from){setFrom=from;syncSettingsUI();go('settings');}
 function closeSettings(){
   go(setFrom);
-  if(setFrom==='game'&&S){document.documentElement.style.setProperty('--cell',cellSize(S.b.C)+'px');renderAll();}
+  if(setFrom==='game'&&S){applyBoardSize();renderAll();}
 }
 function resetProgress(){
-  openModal(`<h2>Reset progres?</h2><p>Status selesai, skor, dan waktu terbaik semua kasus akan dihapus. Pengaturan tidak ikut dihapus. Tindakan ini tidak bisa dibatalkan.</p>
+  openModal(`<h2>Reset progres?</h2><p>Status selesai, skor, waktu terbaik, dan permainan yang belum selesai di semua kasus akan dihapus. Pengaturan tidak ikut dihapus. Tindakan ini tidak bisa dibatalkan.</p>
     <div class="row"><button class="btn" id="mClose">Batal</button><button class="btn danger" id="yes">Hapus progres</button></div>`);
   $('mClose').onclick=closeModal;
-  $('yes').onclick=()=>{saveProg(emptyProg());closeModal();toast('Progres sudah direset');};
+  $('yes').onclick=()=>{S=null;saveProg(emptyProg());store.set('games',{v:GAME_V,games:{}});closeModal();toast('Progres sudah direset');};
 }
 
 /* ---------- navigasi layar: menu, Pilih Kasus, Mode Khusus, Pengaturan, Cara Main, Tentang, permainan ---------- */
@@ -441,24 +496,70 @@ const CASE_COUNT=40; // Pilih Kasus & Mulai memakai 40 kasus utama (kasus 9x9 ti
 const SCREENS={menu:'scrMenu',levels:'scrLevels',special:'scrSpecial',settings:'scrSettings',help:'scrHelp',about:'scrAbout',game:'scrGame'};
 const MAIN_IDX=LEVELS.map((_,i)=>i).filter(i=>!(LEVELS[i].rooms.length===9&&LEVELS[i].rooms[0].length===9)).slice(0,CASE_COUNT);
 const SPECIAL_IDX=LEVELS.map((_,i)=>i).filter(i=>LEVELS[i].rooms.length===9&&LEVELS[i].rooms[0].length===9);
+/* Nomor kasus mengikuti urutan daftar (MAIN_IDX), bukan indeks LEVELS (A-12); Mode Khusus punya label sendiri (K1, Khusus 1). */
+const caseNo=i=>{const k=MAIN_IDX.indexOf(i);return k>=0?String(k+1):'K'+(SPECIAL_IDX.indexOf(i)+1);};
+const caseLabel=i=>{const k=MAIN_IDX.indexOf(i);return k>=0?'Kasus '+(k+1):'Khusus '+(SPECIAL_IDX.indexOf(i)+1);};
 let gameOrigin='menu'; // layar tempat permainan dibuka; tombol kembali di permainan kembali ke sana
 const isOpenCase=i=>SET.random||!!validLevels[i]; // kasus dengan clue tetap yang cacat dikunci
 const isSolved=(i,prog)=>!!(prog[LEVELS[i].id]&&prog[LEVELS[i].id].solved);
 
-function go(name){
+function go(name,noNav){ // noNav: dipanggil dari riwayat/alamat; permainan ('game') alamatnya diatur startLevel
   if(!SCREENS[name])return;
   closeModal();
   Object.entries(SCREENS).forEach(([k,id])=>$(id).classList.toggle('show',k===name));
   if(name==='levels')renderLevels();
   if(name==='special')renderSpecial();
   window.scrollTo(0,0);
+  syncTimer(); // jeda di luar layar permainan (Pengaturan, menu), jalan lagi saat kembali
+  if(!noNav&&name!=='game')navTo(SCREEN_ROUTE[name],'push');
 }
+
+/* ---------- riwayat browser (tombol Back) dan tautan langsung; format alamat di router.js ----------
+   Tiap entri riwayat menyimpan {dg:1,prev:<alamat entri sebelumnya>}. Tombol kembali di layar memakai history.back() bila
+   entri sebelumnya memang layar yang dituju (goBack), jadi riwayat tidak menumpuk. Bila riwayat tidak tersedia
+   (pushState ditolak), game tetap jalan tanpa tombol Back. */
+let pushNext=false; // playCase: permainan baru = entri riwayat baru; selain itu (kasus berikutnya, main lagi) mengganti entri
+const curHash=()=>location.hash||'#/';
+function navTo(h,mode){
+  try{
+    if(mode==='push'){if(curHash()===h)return;history.pushState({dg:1,prev:curHash()},'',h);}
+    else history.replaceState({dg:1,prev:(history.state&&history.state.prev)||null},'',h);
+  }catch(e){/* riwayat tidak tersedia */}
+}
+const gameHash=()=>hashFor({screen:'game',id:S.lv.id,code:S.code});
+const originHash=()=>gameOrigin==='special'?'#/khusus':gameOrigin==='levels'?'#/kasus':'#/';
+function goBack(target){
+  if(history.state&&history.state.prev===target){history.back();return;}
+  navTo(target,'replace');applyRoute(target);
+}
+/* tampilkan layar menurut alamat tanpa menambah riwayat (saat load dan popstate); alamat tak dikenal/terkunci -> menu */
+function resolveRoute(h){
+  const r=parseHash(h);if(r.screen!=='game')return {r};
+  const idx=LEVELS.findIndex(l=>l.id===r.id),special=SPECIAL_IDX.includes(idx);
+  return idx<0||!(special||MAIN_IDX.includes(idx))||!isOpenCase(idx)?{r:{screen:'menu'}}:{r,idx,special};
+}
+function applyRoute(h){
+  const {r,idx,special}=resolveRoute(h);
+  if(r.screen==='game'){
+    const prev=(history.state&&history.state.prev)||'';
+    gameOrigin=special?'special':prev==='#/'?'menu':'levels';
+    if(S&&S.lv.id===r.id&&(r.code?S.code===r.code:S.code==null)){ // kasus yang sedang dimainkan: lanjutkan, jangan mulai ulang
+      go('game',true);document.documentElement.style.setProperty('--cell',cellSize(S.b.C)+'px');renderAll();
+      if(!S.started&&!S.done){if(S.dirty)showResume();else showIntro();} // dialog awal ikut tertutup saat pindah layar
+    }else{go('game',true);startLevel(idx,r.code);}
+    return;
+  }
+  if(r.screen==='settings'){const pv=(history.state&&history.state.prev)||'';setFrom=S&&/^#\/kasus\/./.test(pv)?'game':'menu';syncSettingsUI();}
+  go(r.screen,true);
+  if(r.screen==='menu'&&curHash()!=='#/')navTo('#/','replace'); // hash tak dikenal dirapikan
+}
+window.addEventListener('popstate',()=>applyRoute(location.hash));
 // kind: locked | open | done | avail (Mode Khusus selalu tersedia, tidak dikunci)
 function caseCard(i,kind){
   const lv=LEVELS[i],pr=loadProg().cases[lv.id]||{};
   const label={locked:'Terkunci',open:'Terbuka',done:'Selesai',avail:'Tersedia'}[kind];
   const score=kind==='done'&&pr.score?`<small>${pr.score.toLocaleString('id-ID')}</small>`:'';
-  return `<button class="lv ${kind}" data-i="${i}"${kind==='locked'?' disabled':''}><div class="n">${i+1}</div><div class="t"><b>${lv.title}</b><span>${lv.location}</span><span>${lv.rooms.length}×${lv.rooms[0].length} · ${lv.people.length} orang</span></div><div class="st">${label}${score}</div></button>`;
+  return `<button class="lv ${kind}" data-i="${i}"${kind==='locked'?' disabled':''}><div class="n">${caseNo(i)}</div><div class="t"><b>${lv.title}</b><span>${lv.location}</span><span>${lv.rooms.length}×${lv.rooms[0].length} · ${lv.people.length} orang</span></div><div class="st">${label}${score}</div></button>`;
 }
 function bindCards(el,from){el.querySelectorAll('.lv:not([disabled])').forEach(bt=>bt.onclick=()=>playCase(+bt.dataset.i,from));}
 function renderLevels(){
@@ -480,7 +581,7 @@ function startCaseIdx(){
   const P=loadProg(),li=MAIN_IDX.find(i=>LEVELS[i].id===P.last);
   return li!==undefined&&isOpenCase(li)&&!isSolved(li,P.cases)?li:nextCaseIdx();
 }
-function playCase(idx,from){gameOrigin=from;go('game');startLevel(idx);}
+function playCase(idx,from){gameOrigin=from;pushNext=true;go('game',true);startLevel(idx);}
 
 let modalLocked=false;
 function openModal(html,locked){$('sheet').innerHTML=html;$('modal').classList.add('show');modalLocked=!!locked;}
@@ -488,7 +589,7 @@ function closeModal(){$('modal').classList.remove('show');}
 let bnT;function showBanner(n,t){$('bnN').textContent=n;$('bnT').textContent=t;$('banner').classList.add('show');clearTimeout(bnT);bnT=setTimeout(()=>$('banner').classList.remove('show'),1800);}
 let tT;function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),ms||2000);}
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-const elapsed=()=>S.t0?Math.floor((Date.now()-S.t0)/1000):0;
+const elapsed=()=>Math.floor(playedMs()/1000);
 
 /* ---------- wiring ---------- */
 $('penBtn').onclick=()=>{const on=S.mode!=='note';setMode(on?'note':'place');renderAll();toast(on?'Mode pensil: simulasi posisi (tidak dihitung)':'Mode pensil mati: tempatkan sungguhan');};
@@ -507,8 +608,8 @@ $('hintBtn').onclick=hint;
 $('checkBtn').onclick=()=>investigate(false);
 $('helpBtn').onclick=()=>showHelp(false);
 $('setBtn').onclick=()=>openSettings('game');
-$('backBtn').onclick=()=>go(gameOrigin);
-$('setBack').onclick=closeSettings;
+$('backBtn').onclick=()=>goBack(originHash());
+$('setBack').onclick=()=>goBack(setFrom==='game'&&S?gameHash():'#/');
 $('resetProgBtn').onclick=resetProgress;
 document.querySelectorAll('#setPage .sw').forEach(sw=>sw.onclick=()=>setSetting(sw.dataset.k,!SET[sw.dataset.k]));
 document.querySelectorAll('#setPage input[type=range]').forEach(r=>r.oninput=()=>setSetting(r.dataset.k,clampVol(r.value)));
@@ -533,13 +634,27 @@ window.addEventListener('pointermove',e=>{
 });
 window.addEventListener('pointerup',()=>{if(!drag)return;drag=null;if(dragMoved){TR.classList.remove('drag');}});
 TR.addEventListener('click',e=>{if(dragMoved){e.stopPropagation();e.preventDefault();dragMoved=false;}},true); // drag bukan tap kartu
-$('modal').onclick=e=>{if(e.target.id==='modal'&&!modalLocked&&!S.done)closeModal();};
+$('modal').onclick=e=>{if(e.target.id==='modal'&&!modalLocked&&!(S&&S.done))closeModal();};
 setInterval(()=>{if(S&&!S.done)$('timer').textContent=fmt(elapsed());},1000);
-window.addEventListener('resize',()=>{if(S)document.documentElement.style.setProperty('--cell',cellSize(S.b.C)+'px');});
+document.addEventListener('visibilitychange',syncTimer);
+window.addEventListener('pageshow',syncTimer);
+window.addEventListener('pagehide',saveGame);
+window.addEventListener('resize',applyBoardSize);
+$('zoomBtn').onclick=()=>setSetting('zoom',!SET.zoom);
 
 /* layar awal: menu utama (scrMenu sudah tampil di index.html) */
 $('menuStart').onclick=()=>{const i=startCaseIdx();if(i===undefined)go('levels');else playCase(i,'menu');};
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.classList.contains('back')?goBack('#/'):go(b.dataset.go));
 $('helpBody').innerHTML=helpHTML();
 $('menuSettings').onclick=()=>openSettings('menu');
 applySettings();
+
+/* alamat awal: tautan langsung ke kasus/layar. Dibuka dari tautan (bukan reload di dalam sesi) -> bangun rantai riwayat
+   (menu > daftar > kasus) supaya Back kembali ke layar induk dan dari menu keluar seperti biasa. */
+(function initRoute(){
+  if(history.state&&history.state.dg){applyRoute(location.hash);return;}
+  const {r,special}=resolveRoute(location.hash),chain=chainFor(r,special);
+  navTo(chain[0],'replace');
+  chain.slice(1).forEach(h=>navTo(h,'push'));
+  applyRoute(curHash());
+})();

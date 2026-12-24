@@ -4,7 +4,7 @@ Game puzzle deduksi misteri pembunuhan berbasis grid (mirip sudoku, dengan cerit
 
 **Main:** buka `index.html` langsung di browser (dobel-klik atau `file://`). Tidak perlu server dan tidak perlu build. Bisa juga di-host apa adanya di GitHub Pages (root repo, branch yang dipilih).
 
-Semua script dimuat sebagai script biasa (bukan ES module), jadi tetap jalan dari `file://`. Satu-satunya dependensi luar adalah Google Fonts (butuh internet; tanpa itu font fallback dipakai).
+Semua script dimuat sebagai script biasa (bukan ES module), jadi tetap jalan dari `file://`. Tidak ada dependensi ke server luar: font dihosting di repo (`src/assets/fonts`, lisensi di bagian "Lisensi font"), jadi game jalan penuh tanpa internet.
 
 ## Tentang & tujuan
 
@@ -40,6 +40,8 @@ Bukan tujuan saat ini: backend, akun pemain, atau proses build. Perubahan yang t
 | 🔍 | Bantuan bertahap (maks. 6, mengurangi skor): per karakter, mulai dari arah umum (mis. ruangan), lalu makin sempit, lalu kotak pasti. Tidak pernah membuka semua jawaban sekaligus |
 | Tap benda | Tooltip nama benda |
 
+**Papan di layar kecil:** bila sel yang muat layar lebih kecil dari 44 px (8×8 dan 9×9 di 360 px; di 320 px juga 7×7), muncul tombol **Perbesar papan** di atas papan. Saat aktif, sel 44 px dan papan digeser di dalam bingkainya (halaman tidak bergeser ke samping); **Perkecil papan** mengembalikan tampilan muat-layar. Pilihannya disimpan di `dgrid:settings` (`zoom`, default mati). Papan 6×6 dan 7×7 di 360 px tidak berubah. Ukuran dihitung di `fitCell`/`cellSize`/`applyBoardSize` (`src/js/ui.js`).
+
 **Keyboard:** Tab ke papan lalu pakai panah untuk berpindah kotak (Home/End ke tepi baris, Shift+Home/End ke sudut), Enter atau Spasi mengetuk kotak. Pilih karakter dengan Tab ke kartu lalu Enter. Dialog menjebak fokus dan bisa ditutup dengan Esc (kecuali dialog yang dikunci). Tiap kotak punya label untuk pembaca layar (baris, kolom, ruangan, benda, penghuni).
 
 ## Menu & navigasi
@@ -49,7 +51,7 @@ Buka game → **Menu Utama**: Mulai, Pilih Kasus, Mode Khusus, Pengaturan, Cara 
 - **Mulai** melanjutkan kasus terakhir yang dimainkan bila belum selesai, jika tidak membuka kasus 1–40 pertama yang belum selesai; jika semua selesai, membuka Pilih Kasus. Mode Khusus tidak ikut dihitung.
 - **Pilih Kasus** menampilkan kasus 1–40 dengan status Terkunci / Terbuka / Selesai (`CASE_COUNT` di `src/js/ui.js`).
 - **Mode Khusus** adalah entri terpisah dan hanya memuat kasus 9×9 dari data (saat ini joglo-lurah); kasus 9×9 tidak ada di Pilih Kasus. Statusnya selalu Tersedia (belum ada syarat pembukaan).
-- Semua layar memakai tampilan portrait, di desktop maupun HP. Latar menu memakai `src/assets/img/menu/menu_bg_portrait.png` (cover) untuk semua lebar layar; konten menu dibatasi 480px dan di tengah.
+- Semua layar memakai tampilan portrait, di desktop maupun HP. Latar menu memakai `src/assets/img/menu/menu_bg_portrait.webp` (cover) untuk semua lebar layar; konten menu dibatasi 480px dan di tengah.
 - `src/assets/img/menu/menu_bg_landscape.png` **tidak dipakai** oleh CSS maupun HTML. File tetap disimpan, tidak dihapus.
 - Tombol kembali di kiri atas selalu kembali ke layar asal. Di permainan, kembali ke Pilih Kasus atau Mode Khusus, atau ke menu jika dibuka dari Mulai.
 
@@ -105,6 +107,8 @@ Layar dikendalikan di `src/js/ui.js` (`go()`); tiap layar adalah `<section class
 
 **Pengaturan** (tombol Pengaturan di Menu Utama, atau ikon roda gigi di dalam kasus) adalah halaman sendiri, bukan modal; tombol kembali membawa ke layar asalnya. Isinya: musik on/off + volume, efek on/off + volume, posisi acak, sorot baris/kolom ganda, coret keterangan terpenuhi, nomor baris & kolom, ukuran teks, dan reset progres (dengan konfirmasi). Semua disimpan di localStorage `dgrid:settings` dan langsung berlaku. Progres kasus ada di `dgrid:progress` dengan format berversi: `{v:1, cases:{<id kasus>:{solved,best,score}}, last:<id kasus terakhir dimainkan>}`. Setelah reload, kasus selesai, skor, waktu terbaik, dan kasus terakhir kembali; **Mulai** melanjutkan kasus terakhir bila belum selesai. Format lama (tanpa `v`) dimigrasi otomatis. Jika localStorage tidak tersedia, datanya rusak, atau versinya tidak dikenal, game mulai dari awal tanpa error. Jika format berubah, naikkan `PROG_V` di `src/js/ui.js` dan tambahkan migrasi di `loadProg()`.
 
+**Melanjutkan permainan.** Permainan yang belum selesai disimpan otomatis setelah tiap langkah, satu per kasus, di localStorage `dgrid:games` (terpisah dari `dgrid:progress`): kode kasus, posisi, tanda X, catatan pensil, bantuan, skor, dan waktu. Saat kasus dibuka lagi, pemain memilih **Lanjutkan** atau **Mulai baru**; simpanan lama baru tertimpa setelah langkah pertama di permainan baru. Riwayat undo tidak ikut disimpan. Simpanan dihapus saat kasus selesai atau progres direset, dan diabaikan bila rusak atau bila denah/clue kasusnya sudah berubah. Waktu hanya berjalan selama layar permainan terlihat: berhenti di Pengaturan, di menu, dan saat tab atau aplikasi di latar belakang.
+
 ## Struktur
 
 ```
@@ -115,18 +119,19 @@ src/data/levels.js      LEVELS: data kasus (denah, benda, orang, clue tetap)
 src/js/engine.js        aturan clue, papan, dan solver
 src/js/generator.js     generator kasus acak (deterministik per seed)
 src/js/audio.js         pengaturan audio (volume/on-off); belum ada aset audio
-src/js/router.js        placeholder router (belum dipakai; navigasi layar ada di ui.js)
+src/js/router.js        alamat hash layar/kasus (parseHash, hashFor, chainFor); dipakai ui.js untuk riwayat browser
+src/js/savegame.js      bentuk data & pemeriksaan permainan tersimpan (fungsi murni)
 src/js/ui.js            ikon, state, render, modal, dan wiring kontrol
 src/js/a11y.js          keyboard papan, label pembaca layar, fokus modal (menambah atribut ke DOM buatan ui.js)
 src/assets/             folder aset (img/floor, img/obj, img/char, img/ui, audio/bgm, audio/sfx)
-                        img/obj berisi sprite benda (obj_<kind>.png); kind tanpa sprite memakai emoji
+                        img/obj berisi sprite benda (obj_<kind>.webp); kind tanpa sprite memakai emoji
 tools/engine.js         salinan LAMA engine (API beda dari src/js/engine.js); hanya dipakai tools/gen2.js
 tools/contoh/kasus-contoh.js  contoh kasus 5×5 untuk panduan "Menambah kasus" (tidak dimuat game)
 tools/gen2.js           generator clue offline untuk layout di tools/new_levels.js
 tools/new_levels.js     layout kasus 2–5 (sumber awal)
 ```
 
-Urutan `<script>` di `index.html` penting: `floors.js` → `levels.js` → `engine.js` → `generator.js` → `audio.js` → `router.js` → `ui.js` → `a11y.js`. Semua berbagi scope global (tanpa modul), jadi nama fungsi/variabel harus unik lintas file.
+Urutan `<script>` di `index.html` penting: `floors.js` → `levels.js` → `engine.js` → `generator.js` → `audio.js` → `router.js` → `savegame.js` → `ui.js` → `a11y.js`. Semua berbagi scope global (tanpa modul), jadi nama fungsi/variabel harus unik lintas file.
 
 ## Menambah kasus
 
@@ -173,34 +178,34 @@ Mode acak membuat clue sendiri dari `rooms`, `objects`, dan `people`; clue tetap
 
 Letakkan file di folder yang sesuai di `src/assets/` lalu rujuk dari CSS/JS dengan path relatif (`src/assets/img/...`). Path relatif wajib agar tetap jalan dari `file://`.
 
-**Portrait karakter:** `src/assets/img/char/char_<id>.png` (256×256, latar transparan), dengan `<id>` sama persis dengan `id` orang di `levels.js`. Dipakai di carousel, token papan, popup tuduhan (daftar tersangka), dan ikon catatan pensil di sel (ukuran kecil); lingkaran warna `color` tetap di belakang portrait. Korban tetap abu-abu dengan 💀. Orang tanpa file PNG otomatis kembali ke emoji `avatar`.
+**Portrait karakter:** `src/assets/img/char/char_<id>.webp` (256×256, latar transparan), dengan `<id>` sama persis dengan `id` orang di `levels.js`. Dipakai di carousel, token papan, popup tuduhan (daftar tersangka), dan ikon catatan pensil di sel (ukuran kecil); lingkaran warna `color` tetap di belakang portrait. Korban tetap abu-abu dengan 💀. Orang tanpa file PNG otomatis kembali ke emoji `avatar`.
 
-**Sprite benda:** satu folder untuk semua kasus, `src/assets/img/obj/obj_<kind>.png`, dengan `<kind>` persis sama dengan kunci di `kinds` pada `levels.js`. Sprite mengisi seluruh area `w×h` benda (`object-fit: contain`). Karpet dan tikar (`rug`) memakai sprite bila file-nya ada; jika tidak, digambar CSS dengan warna `o.color`. Kind tanpa file PNG otomatis kembali ke emoji `kinds[].emoji`. Kunci kind harus unik lintas kasus, karena satu file dipakai semua kasus.
+**Sprite benda:** satu folder untuk semua kasus, `src/assets/img/obj/obj_<kind>.webp`, dengan `<kind>` persis sama dengan kunci di `kinds` pada `levels.js`. Sprite mengisi seluruh area `w×h` benda (`object-fit: contain`). Karpet dan tikar (`rug`) memakai sprite bila file-nya ada; jika tidak, digambar CSS dengan warna `o.color`. Kind tanpa file PNG otomatis kembali ke emoji `kinds[].emoji`. Kunci kind harus unik lintas kasus, karena satu file dipakai semua kasus.
 
 ## Ikon UI
 
-Semua ikon UI memakai set PNG seragam di `src/assets/img/ui/` (256×256, outline gelap dengan isi pastel). Dipasang lewat `IC` dan `ico()` di `src/js/ui.js`, dan lewat `<img class="ico">` di `index.html`. Ukuran per konteks diatur di `src/css/style.css` (`.ico`, `.hex .ico`, `.sq .ico`, `.rnd .ico`). Warna mengikuti PNG, jadi satu fungsi selalu punya warna yang sama.
+Semua ikon UI memakai set WebP seragam di `src/assets/img/ui/` (256×256, outline gelap dengan isi pastel). Dipasang lewat `IC` dan `ico()` di `src/js/ui.js`, dan lewat `<img class="ico">` di `index.html`. Ukuran per konteks diatur di `src/css/style.css` (`.ico`, `.hex .ico`, `.sq .ico`, `.rnd .ico`). Warna mengikuti PNG, jadi satu fungsi selalu punya warna yang sama.
 
 | File | Ikon | Fungsi | Tempat |
 |---|---|---|---|
-| `undo.png` | panah balik | Batalkan langkah | Bar papan (Batalkan) |
-| `redo.png` | panah maju | Ulangi langkah | Bar papan (Ulangi) |
-| `penghapus.png` | penghapus | Mode penghapus: ketuk orang/tanda X untuk menghapus | Bar papan |
-| `reset.png` | dua panah putar | Mulai ulang kasus | Bar papan |
-| `selidiki.png` | centang hijau | Selidiki: periksa susunan | Tombol aksi; tanda sudah terpenuhi di kartu; "bisa ditempati" di tooltip; daftar aturan |
-| `tanda-x.png` | X merah | Mode tanda X; penanda kotak kosong di papan; "tidak bisa ditempati" di tooltip | Tombol aksi, papan, tooltip, aturan |
-| `bantuan.png` | kaca pembesar | Bantuan (petunjuk posisi, dibatasi `MAX_HINTS`) | Tombol aksi; aturan |
-| `aturan.png` | tanda tanya | Aturan main | Tombol aksi (kanan) |
-| `pensil.png` | pensil | Mode pensil (simulasi, tidak dihitung) | Tombol aksi; aturan |
-| `kembali.png` | panah kiri | Kembali ke layar sebelumnya | Header semua layar |
-| `pengaturan.png` | roda gigi | Buka Pengaturan | Menu utama; header kasus |
-| `main.png` | segitiga putar | Mulai permainan | Menu utama (Mulai) |
-| `pilih-kasus.png` | folder dengan kaca pembesar | Buka Pilih Kasus | Menu utama |
-| `cara-main.png` | buku terbuka | Buka Cara Main | Menu utama |
-| `tentang.png` | info | Buka Tentang | Menu utama |
-| `suara-on.png` / `suara-off.png` | speaker berbunyi / dicoret | Status musik dan efek suara | Pengaturan (baris Musik dan Efek suara) |
-| `korban.png` | tengkorak | Penanda korban | Token dan kartu tersangka |
-| `intro-kasus.png` | detektif | Gambar di intro kasus | Modal intro kasus |
+| `undo.webp` | panah balik | Batalkan langkah | Bar papan (Batalkan) |
+| `redo.webp` | panah maju | Ulangi langkah | Bar papan (Ulangi) |
+| `penghapus.webp` | penghapus | Mode penghapus: ketuk orang/tanda X untuk menghapus | Bar papan |
+| `reset.webp` | dua panah putar | Mulai ulang kasus | Bar papan |
+| `selidiki.webp` | centang hijau | Selidiki: periksa susunan | Tombol aksi; tanda sudah terpenuhi di kartu; "bisa ditempati" di tooltip; daftar aturan |
+| `tanda-x.webp` | X merah | Mode tanda X; penanda kotak kosong di papan; "tidak bisa ditempati" di tooltip | Tombol aksi, papan, tooltip, aturan |
+| `bantuan.webp` | kaca pembesar | Bantuan (petunjuk posisi, dibatasi `MAX_HINTS`) | Tombol aksi; aturan |
+| `aturan.webp` | tanda tanya | Aturan main | Tombol aksi (kanan) |
+| `pensil.webp` | pensil | Mode pensil (simulasi, tidak dihitung) | Tombol aksi; aturan |
+| `kembali.webp` | panah kiri | Kembali ke layar sebelumnya | Header semua layar |
+| `pengaturan.webp` | roda gigi | Buka Pengaturan | Menu utama; header kasus |
+| `main.webp` | segitiga putar | Mulai permainan | Menu utama (Mulai) |
+| `pilih-kasus.webp` | folder dengan kaca pembesar | Buka Pilih Kasus | Menu utama |
+| `cara-main.webp` | buku terbuka | Buka Cara Main | Menu utama |
+| `tentang.webp` | info | Buka Tentang | Menu utama |
+| `suara-on.webp` / `suara-off.webp` | speaker berbunyi / dicoret | Status musik dan efek suara | Pengaturan (baris Musik dan Efek suara) |
+| `korban.webp` | tengkorak | Penanda korban | Token dan kartu tersangka |
+| `intro-kasus.webp` | detektif | Gambar di intro kasus | Modal intro kasus |
 
 Catatan: 🎲 (acak ulang kode kasus, "Main lagi") belum punya ikon di set ini dan tetap memakai emoji.
 
@@ -219,6 +224,42 @@ Susunan acak dari `generator.js` dicek oleh `tools/check-generator.js` (dipanggi
 **Smoke test browser:** `npm ci && npm run test:smoke` membuka `index.html` (via `file://`) di Chrome headless lebar 360 px, lalu gagal bila ada error JS, aset wajib (CSS, script, ikon UI) gagal dimuat, layar menu/Pilih Kasus/Cara Main/Tentang/Pengaturan tidak terbuka, atau papan dan kartu karakter tidak terender di salah satu dari 41 kasus (termasuk scroll horizontal). Sprite benda dan portrait karakter bersifat opsional (ada fallback emoji), jadi tidak dihitung. Satu-satunya dependensi dev adalah `playwright-core` (tanpa unduhan browser); browser dipakai dari mesin: Google Chrome (default) atau `CHROME_PATH=/jalur/chrome`. Game sendiri tetap tanpa langkah build.
 
 **Uji UI temuan audit:** `node tools/check-ui-audit.js` (butuh `npm ci` dan Chrome; `CHROME_PATH=/jalur/chrome` untuk Chromium lokal) mengulang langkah A-01 dan A-02 dari `docs/AUDIT.md` di browser headless: "Kasus berikutnya" mengikuti urutan Pilih Kasus (Mode Khusus 9×9 tidak ikut), dan di 360×740 serta 360×640 keterangan karakter terpilih terlihat penuh. Tidak termasuk `npm test`.
+
+## Aset, ukuran muat, dan lisensi font
+
+**Format gambar.** Semua gambar yang dipakai game adalah **WebP** (`src/assets/img/*/*.webp`): ikon UI, sprite benda, portrait, tekstur lantai, logo, dan gambar Cara Main/Tentang memakai WebP **lossless** (piksel identik dengan PNG aslinya; diverifikasi untuk 126 berkas), dan hanya lukisan latar menu (`menu_bg_portrait.webp`) memakai WebP lossy kualitas 85 (2,1 MB menjadi 0,14 MB; selisih piksel di bawah 8 dari 255 di layar desktop). Tidak ada langkah build: berkas dibuat sekali dengan Pillow dan di-commit. Menambah gambar baru: simpan sebagai WebP (mis. `python -c "from PIL import Image; Image.open('a.png').save('a.webp', lossless=True, method=6)"`). `menu_bg_landscape.png` tidak dipakai dan dibiarkan.
+
+**Ukuran muat** (diukur di Chromium headless dari `file://`, tanpa cache; KB):
+
+| Tahap | Sebelum | Sesudah |
+|---|---|---|
+| Menu utama (muat awal) | 4.076 | **1.008** |
+| Setelah membuka kasus 7×7 | 6.030 | 2.371 |
+| Setelah juga membuka kasus 8×8 | 7.749 | 3.609 |
+
+Gambar Cara Main dan Tentang memakai `loading="lazy"` sehingga baru dimuat saat layarnya dibuka. Sprite benda, portrait, dan tekstur lantai hanya dimuat untuk kasus yang dibuka.
+
+**Font.** Font dihosting sendiri di `src/assets/fonts/` (`@font-face` di `src/css/style.css`); tidak ada permintaan ke `fonts.googleapis.com` atau `fonts.gstatic.com`. Berkas: `lilita-one-latin.woff2` (10,7 KB) dan `fredoka-latin.woff2` (29,7 KB, font variabel, dipakai untuk bobot 500, 600, 700). Keduanya subset **latin** (cukup untuk bahasa Indonesia) yang sama dengan yang disajikan Google Fonts; karakter di luar subset memakai font cadangan.
+
+**Lisensi font.** Kedua font berlisensi **SIL Open Font License 1.1** (mengizinkan penggunaan, penyalinan, dan hosting sendiri, termasuk komersial, selama lisensi dan nama hak cipta disertakan dan font tidak dijual terpisah):
+- **Lilita One**, Copyright (c) 2011 Juan Montoreano. Teks lisensi: `src/assets/fonts/OFL-LilitaOne.txt`.
+- **Fredoka**, Copyright 2016 The Fredoka Project Authors. Teks lisensi: `src/assets/fonts/OFL-Fredoka.txt`.
+
+## Tombol Back dan tautan langsung
+
+Navigasi layar memakai riwayat browser lewat **hash** (jalan dari `file://` maupun server statis, tanpa konfigurasi). Alamat (`src/js/router.js`):
+
+| Alamat | Layar |
+|---|---|
+| `#/` atau kosong | Menu |
+| `#/kasus`, `#/khusus` | Pilih Kasus, Mode Khusus (9×9) |
+| `#/aturan`, `#/tentang`, `#/pengaturan` | Cara Main, Tentang, Pengaturan |
+| `#/kasus/<id>` | Permainan kasus `<id>` (id seperti di `levels.js`, termasuk 9×9) |
+| `#/kasus/<id>/<kode>` | Permainan dengan susunan acak dari kode kasus 6 angka (100000-999999) |
+
+Perilaku: Back dari kasus kembali ke daftar kasus (atau Mode Khusus, atau menu bila dibuka dari **Mulai**), dari daftar ke menu, dari menu keluar seperti biasa. Alamat kasus memuat kode kasus yang sedang dipakai (mode acak), jadi salinan alamat = susunan yang sama. "Kasus berikutnya" dan "Main lagi" mengganti entri riwayat (Back tetap ke daftar). Tombol kembali di layar memakai `history.back()` bila entri sebelumnya memang layar yang dituju, sehingga riwayat tidak menumpuk. Pengaturan dibuka dari kasus lalu Back: kembali ke kasus yang sama tanpa mulai ulang (skor, petunjuk, dan posisi tetap). Alamat tidak dikenal, kode salah, atau kasus terkunci jatuh ke menu tanpa error. Dibuka langsung dari tautan, riwayat dibangun menu > daftar > kasus supaya Back berguna. Bila `pushState` ditolak browser, game tetap jalan tanpa tombol Back. Diuji oleh `node tools/check-navigasi.js` (file:// dan server statis sementara) dan satu langkah di smoke test.
+
+**Uji simpan & lanjut:** `tools/check-savegame.js` (bagian dari `npm test`) menguji data simpanan, termasuk yang rusak. `node tools/check-lanjut.js` (butuh Chrome) menguji alurnya di browser headless: muat ulang, Mulai baru, tautan kode lain, jeda waktu, selesai, dan reset.
 
 ## Catatan
 

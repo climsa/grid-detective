@@ -127,6 +127,8 @@ if (hintStats) console.log(`\nPetunjuk: ${hintStats.levels} kasus + ${hintStats.
 if (!wantId && !wantFile) {
   const progStats = require('./check-progress')(fs.readFileSync(path.join(root, 'src/js/ui.js'), 'utf8'), fail);
   console.log(`Progres: ${progStats.checks} pemeriksaan penyimpanan progres.`);
+  const saveStats = require('./check-savegame')(LEVELS, fail);
+  console.log(`Permainan tersimpan: ${saveStats.checks} pemeriksaan simpan & lanjut.`);
 }
 
 // Generator acak: susunan dari src/js/generator.js harus punya solusi tunggal (seed tetap). Lihat tools/check-generator.js.
