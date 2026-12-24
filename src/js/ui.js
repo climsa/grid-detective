@@ -463,7 +463,7 @@ function applySettings(){ // menerapkan pengaturan saat ini ke tampilan & audio
   root.classList.remove('ts-l','ts-xl');if(TS_CLASS[SET.textSize])root.classList.add(TS_CLASS[SET.textSize]);
   $('frame').classList.toggle('noAxis',!SET.axis);
   applyBoardSize();
-  audioApply(SET);
+  audioApply(SET);$('audioCard').hidden=!hasAudio();
   syncSettingsUI();
 }
 function syncSettingsUI(){

@@ -41,7 +41,7 @@
 <section class="scr" id="scrSettings" aria-labelledby="setTitle"><div class="app" id="setPage">
   <div class="hdr"><span class="hexw"><button class="hex back" id="setBack" aria-label="Kembali"></button></span><div class="ttl" id="setTitle">Pengaturan</div><span class="hdrSpacer"></span></div>
 
-  <div class="sp-card">
+  <div class="sp-card" id="audioCard" hidden><!-- tampil bila hasAudio() (audio.js) -->
     <h3>Audio</h3>
     <div class="sp-row"><span class="sp-lbl"><img class="ico-snd" id="icoMusic" src="src/assets/img/ui/suara-on.webp" alt="" aria-hidden="true">Musik</span><button class="sw" id="sw-musicOn" data-k="musicOn" role="switch" aria-label="Musik"></button></div>
     <div class="sp-slide"><label class="sp-lbl" for="vol-music">Volume musik <b id="val-music"></b></label><input type="range" id="vol-music" data-k="musicVol" min="0" max="100" step="5"></div>
