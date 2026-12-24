@@ -160,7 +160,7 @@ Untuk memeriksa satu kasus yang sudah ada di `levels.js`: `node tools/validate-c
 | `kinds` | jenis benda: `{name, emoji}`. `walkable: true` untuk yang boleh ditempati (karpet, kursi); `rug`/`seat` hanya gaya tampilan |
 | `objects` | `{kind, r, c, w, h}` (0-based; `w`,`h` default 1). Tidak boleh keluar denah atau saling menumpuk |
 | `people` | tersangka + tepat 1 korban (`victim: true`). Jumlah orang ≤ min(baris, kolom). Tiap tersangka butuh `id`, `name`, dan `clue` |
-| `story` (opsional) | `{nada, latar, motif, pengecoh?}`; latar dan motif tampil di bawah intro. Per orang boleh `story: {rahasia, alibi, pengecoh}` (belum ditampilkan di UI) |
+| `story` (opsional) | `{nada, latar, motif, pengecoh?}`; latar dan motif tampil di bawah intro. Per orang boleh `story: {rahasia, alibi, pengecoh}`: `alibi` tampil saat orang itu salah dituduh (berlabel "sebelum kejadian", karena posisi di papan bisa berbeda dari ruangan yang disebut), `rahasia` tampil di akhir kasus bila dia pelakunya, `pengecoh` belum ditampilkan. Di mode acak pelakunya bisa siapa saja, jadi tulis `rahasia` untuk semua tersangka dan jangan menyebut siapa pelakunya |
 
 Jenis `clue` (satu orang boleh punya beberapa; semuanya harus berlaku sekaligus):
 
@@ -265,6 +265,8 @@ Perilaku: Back dari kasus kembali ke daftar kasus (atau Mode Khusus, atau menu b
 **Uji simpan & lanjut:** `tools/check-savegame.js` (bagian dari `npm test`) menguji data simpanan, termasuk yang rusak. `node tools/check-lanjut.js` (butuh Chrome) menguji alurnya di browser headless: muat ulang, Mulai baru, tautan kode lain, jeda waktu, selesai, dan reset.
 
 **Uji pemain baru:** `node tools/check-pemain-baru.js` (butuh Chrome) menguji sambutan, kasus latihan sampai selesai, dan bahwa pemain lama tidak melihat sambutan.
+
+**Uji alibi dan rahasia:** `node tools/check-cerita.js` (butuh Chrome) menuduh semua tersangka di semua kasus dan memeriksa teks yang tampil.
 
 ## Catatan
 

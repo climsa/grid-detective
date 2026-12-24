@@ -387,11 +387,15 @@ function accuse(){
   $('mClose').onclick=closeModal;
 }
 
+/* Kotak cerita per orang (story.alibi / story.rahasia di levels.js); kosong bila teksnya tidak ada (mis. kasus latihan).
+   Alibi diberi keterangan "sebelum kejadian": banyak alibi menyebut ruangan yang berbeda dari posisi orang itu di papan
+   (posisi diacak tiap main), jadi tidak boleh terbaca sebagai posisi saat kejadian. */
+function storyBox(label,text){return text?`<div class="story"><p><b>${label}:</b> ${text.charAt(0).toUpperCase()+text.slice(1)}</p></div>`:'';}
 function verdict(id){
   const {lv,b,sol}=S,p=lv.people.find(x=>x.id===id);
   if(id!==sol.murderer){
     S.wrong++;penalize(PEN.accuse);
-    openModal(`<h2>Bukan dia…</h2><p>${p.name} punya alibi. Lihat lagi siapa yang <b>sendirian bersama korban</b> di ruangan yang sama. (−${PEN.accuse})</p>
+    openModal(`<h2>Bukan dia…</h2>${storyBox(`Alibi ${p.name}, sebelum kejadian`,p.story&&p.story.alibi)}<p>${p.name} bukan pelakunya. Lihat lagi siapa yang <b>sendirian bersama korban</b> di ruangan yang sama. (−${PEN.accuse})</p>
       <div class="row"><button class="btn pri" id="again">Tuduh lagi</button></div>`);
     $('again').onclick=accuse;return;
   }
@@ -406,6 +410,7 @@ function verdict(id){
   renderBar();
   openModal(`<h2>Kasus terpecahkan!</h2>
     <p><b>${p.name}</b> (${p.role}) adalah pelakunya — hanya dia yang berdua dengan korban di <b>${room}</b>.</p>
+    ${storyBox(`Rahasia ${p.name}`,p.story&&p.story.rahasia)}
     <div class="stats"><div><b>${S.score.toLocaleString('id-ID')}</b>Skor</div><div><b>${fmt(secs)}</b>Waktu</div><div><b>${S.hints}</b>Bantuan</div></div>
     ${S.code?`<p style="font-size:13px;margin:0 0 4px">Kode kasus ini: <b>${S.code}</b> — bagikan ke teman supaya mereka main susunan yang sama.</p>`:''}
     ${S.code?`<div class="row"><button class="btn" id="againBtn">🎲 Main lagi (posisi baru)</button></div>`:''}
