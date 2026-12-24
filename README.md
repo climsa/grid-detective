@@ -117,7 +117,7 @@ src/data/levels.js      LEVELS: data kasus (denah, benda, orang, clue tetap)
 src/js/engine.js        aturan clue, papan, dan solver
 src/js/generator.js     generator kasus acak (deterministik per seed)
 src/js/audio.js         pengaturan audio (volume/on-off); belum ada aset audio
-src/js/router.js        placeholder router (belum dipakai; navigasi layar ada di ui.js)
+src/js/router.js        alamat hash layar/kasus (parseHash, hashFor, chainFor); dipakai ui.js untuk riwayat browser
 src/js/ui.js            ikon, state, render, modal, dan wiring kontrol
 src/js/a11y.js          keyboard papan, label pembaca layar, fokus modal (menambah atribut ke DOM buatan ui.js)
 src/assets/             folder aset (img/floor, img/obj, img/char, img/ui, audio/bgm, audio/sfx)
@@ -241,6 +241,20 @@ Gambar Cara Main dan Tentang memakai `loading="lazy"` sehingga baru dimuat saat 
 **Lisensi font.** Kedua font berlisensi **SIL Open Font License 1.1** (mengizinkan penggunaan, penyalinan, dan hosting sendiri, termasuk komersial, selama lisensi dan nama hak cipta disertakan dan font tidak dijual terpisah):
 - **Lilita One**, Copyright (c) 2011 Juan Montoreano. Teks lisensi: `src/assets/fonts/OFL-LilitaOne.txt`.
 - **Fredoka**, Copyright 2016 The Fredoka Project Authors. Teks lisensi: `src/assets/fonts/OFL-Fredoka.txt`.
+
+## Tombol Back dan tautan langsung
+
+Navigasi layar memakai riwayat browser lewat **hash** (jalan dari `file://` maupun server statis, tanpa konfigurasi). Alamat (`src/js/router.js`):
+
+| Alamat | Layar |
+|---|---|
+| `#/` atau kosong | Menu |
+| `#/kasus`, `#/khusus` | Pilih Kasus, Mode Khusus (9×9) |
+| `#/aturan`, `#/tentang`, `#/pengaturan` | Cara Main, Tentang, Pengaturan |
+| `#/kasus/<id>` | Permainan kasus `<id>` (id seperti di `levels.js`, termasuk 9×9) |
+| `#/kasus/<id>/<kode>` | Permainan dengan susunan acak dari kode kasus 6 angka (100000-999999) |
+
+Perilaku: Back dari kasus kembali ke daftar kasus (atau Mode Khusus, atau menu bila dibuka dari **Mulai**), dari daftar ke menu, dari menu keluar seperti biasa. Alamat kasus memuat kode kasus yang sedang dipakai (mode acak), jadi salinan alamat = susunan yang sama. "Kasus berikutnya" dan "Main lagi" mengganti entri riwayat (Back tetap ke daftar). Tombol kembali di layar memakai `history.back()` bila entri sebelumnya memang layar yang dituju, sehingga riwayat tidak menumpuk. Pengaturan dibuka dari kasus lalu Back: kembali ke kasus yang sama tanpa mulai ulang (skor, petunjuk, dan posisi tetap). Alamat tidak dikenal, kode salah, atau kasus terkunci jatuh ke menu tanpa error. Dibuka langsung dari tautan, riwayat dibangun menu > daftar > kasus supaya Back berguna. Bila `pushState` ditolak browser, game tetap jalan tanpa tombol Back. Diuji oleh `node tools/check-navigasi.js` (file:// dan server statis sementara) dan satu langkah di smoke test.
 
 ## Catatan
 

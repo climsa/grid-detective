@@ -77,7 +77,7 @@ function applyBoardSize(){
 const newSeed=()=>100000+Math.floor(Math.random()*900000);
 function startLevel(idx,seed){
   let lv=LEVELS[idx],sol=validLevels[idx],code=null,fellBack=false;
-  if(SET.random){ // susunan acak: orang & denah sama, posisi + clue baru (jawaban tetap tunggal)
+  if(SET.random||seed){ // susunan acak (juga bila kode kasus datang dari tautan #/kasus/<id>/<kode>): orang & denah sama, posisi + clue baru (jawaban tetap tunggal)
     code=seed||newSeed();
     const g=generateCase(lv,code);
     if(g){lv=Object.assign({},lv,{people:g.people});sol=g.sol;}else{code=null;fellBack=true;}
@@ -93,6 +93,7 @@ function startLevel(idx,seed){
   const P=loadProg();P.last=lv.id;saveProg(P);
   showIntro();
   if(fellBack)setTimeout(()=>toast('Susunan acak gagal dibuat, kasus ini memakai clue tetap.',4500),400); // jarang; jangan diam-diam
+  navTo(gameHash(),pushNext?'push':'replace');pushNext=false; // alamat kasus (+ kode) = tautan langsung
 }
 function renderAll(){renderBoard();renderCards();renderClue();renderBar();}
 
@@ -358,7 +359,7 @@ function verdict(id){
     <button class="btn" id="listBtn">Daftar kasus</button></div>`);
   if(hasNext)$('nextBtn').onclick=()=>{closeModal();startLevel(nextIdx);};
   if(S.code)$('againBtn').onclick=()=>{closeModal();startLevel(S.idx);};
-  $('listBtn').onclick=()=>{closeModal();go('levels');};
+  $('listBtn').onclick=()=>{closeModal();goBack(gameOrigin==='special'?'#/khusus':'#/kasus');};
 }
 
 function hint(){ // petunjuk bertahap per karakter, dari umum ke kotak pasti (logika di engine.js: hintFor)
@@ -462,14 +463,55 @@ let gameOrigin='menu'; // layar tempat permainan dibuka; tombol kembali di perma
 const isOpenCase=i=>SET.random||!!validLevels[i]; // kasus dengan clue tetap yang cacat dikunci
 const isSolved=(i,prog)=>!!(prog[LEVELS[i].id]&&prog[LEVELS[i].id].solved);
 
-function go(name){
+function go(name,noNav){ // noNav: dipanggil dari riwayat/alamat; permainan ('game') alamatnya diatur startLevel
   if(!SCREENS[name])return;
   closeModal();
   Object.entries(SCREENS).forEach(([k,id])=>$(id).classList.toggle('show',k===name));
   if(name==='levels')renderLevels();
   if(name==='special')renderSpecial();
   window.scrollTo(0,0);
+  if(!noNav&&name!=='game')navTo(SCREEN_ROUTE[name],'push');
 }
+
+/* ---------- riwayat browser (tombol Back) dan tautan langsung; format alamat di router.js ----------
+   Tiap entri riwayat menyimpan {dg:1,prev:<alamat entri sebelumnya>}. Tombol kembali di layar memakai history.back() bila
+   entri sebelumnya memang layar yang dituju (goBack), jadi riwayat tidak menumpuk. Bila riwayat tidak tersedia
+   (pushState ditolak), game tetap jalan tanpa tombol Back. */
+let pushNext=false; // playCase: permainan baru = entri riwayat baru; selain itu (kasus berikutnya, main lagi) mengganti entri
+const curHash=()=>location.hash||'#/';
+function navTo(h,mode){
+  try{
+    if(mode==='push'){if(curHash()===h)return;history.pushState({dg:1,prev:curHash()},'',h);}
+    else history.replaceState({dg:1,prev:(history.state&&history.state.prev)||null},'',h);
+  }catch(e){/* riwayat tidak tersedia */}
+}
+const gameHash=()=>hashFor({screen:'game',id:S.lv.id,code:S.code});
+const originHash=()=>gameOrigin==='special'?'#/khusus':gameOrigin==='levels'?'#/kasus':'#/';
+function goBack(target){
+  if(history.state&&history.state.prev===target){history.back();return;}
+  navTo(target,'replace');applyRoute(target);
+}
+/* tampilkan layar menurut alamat tanpa menambah riwayat (saat load dan popstate); alamat tak dikenal/terkunci -> menu */
+function resolveRoute(h){
+  const r=parseHash(h);if(r.screen!=='game')return {r};
+  const idx=LEVELS.findIndex(l=>l.id===r.id),special=SPECIAL_IDX.includes(idx);
+  return idx<0||!(special||MAIN_IDX.includes(idx))||!isOpenCase(idx)?{r:{screen:'menu'}}:{r,idx,special};
+}
+function applyRoute(h){
+  const {r,idx,special}=resolveRoute(h);
+  if(r.screen==='game'){
+    const prev=(history.state&&history.state.prev)||'';
+    gameOrigin=special?'special':prev==='#/'?'menu':'levels';
+    if(S&&S.lv.id===r.id&&(r.code?S.code===r.code:S.code==null)){ // kasus yang sedang dimainkan: lanjutkan, jangan mulai ulang
+      go('game',true);document.documentElement.style.setProperty('--cell',cellSize(S.b.C)+'px');renderAll();
+    }else{go('game',true);startLevel(idx,r.code);}
+    return;
+  }
+  if(r.screen==='settings'){const pv=(history.state&&history.state.prev)||'';setFrom=S&&/^#\/kasus\/./.test(pv)?'game':'menu';syncSettingsUI();}
+  go(r.screen,true);
+  if(r.screen==='menu'&&curHash()!=='#/')navTo('#/','replace'); // hash tak dikenal dirapikan
+}
+window.addEventListener('popstate',()=>applyRoute(location.hash));
 // kind: locked | open | done | avail (Mode Khusus selalu tersedia, tidak dikunci)
 function caseCard(i,kind){
   const lv=LEVELS[i],pr=loadProg().cases[lv.id]||{};
@@ -497,7 +539,7 @@ function startCaseIdx(){
   const P=loadProg(),li=MAIN_IDX.find(i=>LEVELS[i].id===P.last);
   return li!==undefined&&isOpenCase(li)&&!isSolved(li,P.cases)?li:nextCaseIdx();
 }
-function playCase(idx,from){gameOrigin=from;go('game');startLevel(idx);}
+function playCase(idx,from){gameOrigin=from;pushNext=true;go('game',true);startLevel(idx);}
 
 let modalLocked=false;
 function openModal(html,locked){$('sheet').innerHTML=html;$('modal').classList.add('show');modalLocked=!!locked;}
@@ -524,8 +566,8 @@ $('hintBtn').onclick=hint;
 $('checkBtn').onclick=()=>investigate(false);
 $('helpBtn').onclick=()=>showHelp(false);
 $('setBtn').onclick=()=>openSettings('game');
-$('backBtn').onclick=()=>go(gameOrigin);
-$('setBack').onclick=closeSettings;
+$('backBtn').onclick=()=>goBack(originHash());
+$('setBack').onclick=()=>goBack(setFrom==='game'&&S?gameHash():'#/');
 $('resetProgBtn').onclick=resetProgress;
 document.querySelectorAll('#setPage .sw').forEach(sw=>sw.onclick=()=>setSetting(sw.dataset.k,!SET[sw.dataset.k]));
 document.querySelectorAll('#setPage input[type=range]').forEach(r=>r.oninput=()=>setSetting(r.dataset.k,clampVol(r.value)));
@@ -557,7 +599,17 @@ $('zoomBtn').onclick=()=>setSetting('zoom',!SET.zoom);
 
 /* layar awal: menu utama (scrMenu sudah tampil di index.html) */
 $('menuStart').onclick=()=>{const i=startCaseIdx();if(i===undefined)go('levels');else playCase(i,'menu');};
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.classList.contains('back')?goBack('#/'):go(b.dataset.go));
 $('helpBody').innerHTML=helpHTML();
 $('menuSettings').onclick=()=>openSettings('menu');
 applySettings();
+
+/* alamat awal: tautan langsung ke kasus/layar. Dibuka dari tautan (bukan reload di dalam sesi) -> bangun rantai riwayat
+   (menu > daftar > kasus) supaya Back kembali ke layar induk dan dari menu keluar seperti biasa. */
+(function initRoute(){
+  if(history.state&&history.state.dg){applyRoute(location.hash);return;}
+  const {r,special}=resolveRoute(location.hash),chain=chainFor(r,special);
+  navTo(chain[0],'replace');
+  chain.slice(1).forEach(h=>navTo(h,'push'));
+  applyRoute(curHash());
+})();
