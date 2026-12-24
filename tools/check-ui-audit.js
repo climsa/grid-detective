@@ -12,7 +12,7 @@ const { chromium } = require('playwright-core');
 const b=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--no-sandbox']});
 let bad=0;const T=(n,ok,x='')=>{if(!ok)bad++;console.log(ok?'ok  ':'GAGAL',n,x);};
 const url=pathToFileURL(path.join(path.resolve(process.argv[2]||path.join(__dirname,'..')),'index.html')).href;
-const ctx=await b.newContext({viewport:{width:360,height:740}});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+const ctx=await b.newContext({viewport:{width:360,height:740}});const pg=await ctx.newPage();await pg.addInitScript(()=>localStorage.setItem('dgrid:welcomed','true'));const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 await pg.goto(url);await pg.waitForTimeout(300);
 // A-02: ulangi langkah audit untuk SEMUA kasus utama
 const r=await pg.evaluate(async()=>{const out=[];SET.random=false;
@@ -33,7 +33,7 @@ T('Mode Khusus: tidak ada Berikutnya, ada Daftar kasus',!r.special.hasNext&&r.sp
 // A-01 pada beberapa viewport
 for(const [W,H] of [[360,740],[360,640]]){
  for(const idx of [0,3,11]){
-  const c=await b.newContext({viewport:{width:W,height:H},hasTouch:true});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
+  const c=await b.newContext({viewport:{width:W,height:H},hasTouch:true});const p=await c.newPage();await p.addInitScript(()=>localStorage.setItem('dgrid:welcomed','true'));p.on('pageerror',e=>errs.push(e.message));
   await p.goto(url);await p.waitForTimeout(250);
   await p.evaluate(i=>{SET.random=false;startLevel(i);go('game');closeModal();window.scrollTo(0,0);},idx);await p.waitForTimeout(200);
   const before=await p.evaluate(()=>{const r=document.getElementById('clueBox').getBoundingClientRect();return Math.round(r.bottom)});

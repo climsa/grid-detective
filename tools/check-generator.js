@@ -62,6 +62,7 @@ module.exports = function checkGenerator(fail, seedCount = SEEDS) {
 
   const byId = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
   for (const tpl of LEVELS) {
+    if (tpl.practice) continue; // latihan tidak pernah diacak
     for (let s = 0; s < seedCount; s++) checkOne(tpl, seedOf(s), s < 2); // determinisme hanya 2 seed pertama (hemat waktu)
   }
 

@@ -102,6 +102,9 @@ Layar dikendalikan di `src/js/ui.js` (`go()`); tiap layar adalah `<section class
 | 39 | Dayung Terakhir di Lomba Perahu Naga | 8×8 | 8 |
 | 40 | Subuh di Pasar Terapung | 8×8 | 8 |
 | Khusus | Malam Pusaka di Rumah Joglo | 9×9 | 9 |
+| Latihan | Kue yang Tersisa | 4×4 | 4 |
+
+**Pemain baru.** Saat pertama kali membuka kasus, pemain melihat aturan inti dengan pilihan **Main latihan** atau **Langsung main** (sekali saja; penanda `dgrid:welcomed`; pemain yang sudah punya progres tidak melihatnya). Kasus latihan (`practice:true`, paling akhir di `LEVELS`) dipandu langkah demi langkah lewat field `coach`, selalu memakai clue tetap, tidak dicatat di progres, dan tidak muncul di Pilih Kasus. Bisa dibuka lagi dari **Cara Main**. `npm test` memastikan tiap langkah pemandu hanya punya satu kotak yang mungkin.
 
 **Mode acak** (default aktif): posisi orang dan clue disusun ulang setiap main, jawaban tetap tunggal (dicek solver). Tiap susunan punya **kode 6 angka** yang bisa dibagikan agar teman memainkan susunan yang sama. Mode ini bisa dimatikan di Pengaturan untuk memakai clue tetap.
 
@@ -260,6 +263,8 @@ Navigasi layar memakai riwayat browser lewat **hash** (jalan dari `file://` maup
 Perilaku: Back dari kasus kembali ke daftar kasus (atau Mode Khusus, atau menu bila dibuka dari **Mulai**), dari daftar ke menu, dari menu keluar seperti biasa. Alamat kasus memuat kode kasus yang sedang dipakai (mode acak), jadi salinan alamat = susunan yang sama. "Kasus berikutnya" dan "Main lagi" mengganti entri riwayat (Back tetap ke daftar). Tombol kembali di layar memakai `history.back()` bila entri sebelumnya memang layar yang dituju, sehingga riwayat tidak menumpuk. Pengaturan dibuka dari kasus lalu Back: kembali ke kasus yang sama tanpa mulai ulang (skor, petunjuk, dan posisi tetap). Alamat tidak dikenal, kode salah, atau kasus terkunci jatuh ke menu tanpa error. Dibuka langsung dari tautan, riwayat dibangun menu > daftar > kasus supaya Back berguna. Bila `pushState` ditolak browser, game tetap jalan tanpa tombol Back. Diuji oleh `node tools/check-navigasi.js` (file:// dan server statis sementara) dan satu langkah di smoke test.
 
 **Uji simpan & lanjut:** `tools/check-savegame.js` (bagian dari `npm test`) menguji data simpanan, termasuk yang rusak. `node tools/check-lanjut.js` (butuh Chrome) menguji alurnya di browser headless: muat ulang, Mulai baru, tautan kode lain, jeda waktu, selesai, dan reset.
+
+**Uji pemain baru:** `node tools/check-pemain-baru.js` (butuh Chrome) menguji sambutan, kasus latihan sampai selesai, dan bahwa pemain lama tidak melihat sambutan.
 
 ## Catatan
 

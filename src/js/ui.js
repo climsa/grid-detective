@@ -78,12 +78,17 @@ const newSeed=()=>100000+Math.floor(Math.random()*900000);
 /* Permainan yang sedang berjalan (bentuk data & pemeriksaan: savegame.js). Disimpan setelah tiap langkah, dan saat halaman disembunyikan. */
 const loadGames=()=>readGames(store.get('games',null));
 function saveGame(){ // hanya bila sudah dimulai, belum selesai, dan pemain sudah melakukan sesuatu
-  if(!S||!S.started||S.done)return;
+  if(!S||!S.started||S.done||S.lv.practice)return;
   if(!S.dirty&&!(Object.keys(S.pos).length||S.marks.size||Object.keys(S.notes).length||S.hints||S.score<BASE_SCORE))return;
   S.dirty=true;
   const g=loadGames();g[S.lv.id]=packGame(S,playedMs());store.set('games',{v:GAME_V,games:g});
 }
 function dropGame(id){const g=loadGames();if(!(id in g))return;delete g[id];store.set('games',{v:GAME_V,games:g});}
+/* Pemain baru (belum pernah menutup sambutan, dan tidak punya progres atau permainan tersimpan) melihat aturan + tawaran latihan
+   sebelum kasus pertamanya (showWelcome). Penanda 'dgrid:welcomed'; 'last' baru dicatat setelah sambutan ditutup. */
+let welcomed=store.get('welcomed',false)===true||(P=>P.last!==null||Object.keys(P.cases).length>0)(loadProg())||Object.keys(loadGames()).length>0;
+function setWelcomed(){welcomed=true;store.set('welcomed',true);}
+function saveLast(){if(S.lv.practice||!welcomed)return;const P=loadProg();P.last=S.lv.id;saveProg(P);}
 /* Waktu bermain: S.ms terkumpul + potongan yang sedang berjalan sejak S.t0 (null = jeda).
    Jalan hanya bila permainan sudah dimulai, layar permainan tampil, dan halaman terlihat. */
 const playedMs=()=>S.ms+(S.t0===null?0:Math.max(0,Date.now()-S.t0));
@@ -97,10 +102,11 @@ function syncTimer(){
 /* seed: kode kasus tertentu (tautan/kode teman). fresh: abaikan permainan tersimpan dan buat susunan baru. */
 function startLevel(idx,seed,fresh){
   const saved=fresh?null:loadGames()[LEVELS[idx].id],use=savedCodeOk(saved)&&(!seed||saved.code===seed)?saved:null;
+  if(LEVELS[idx].practice)seed=undefined; // latihan selalu memakai clue tetap
   const asked=seed;
   let lv=LEVELS[idx],sol=validLevels[idx],code=null,fellBack=false;
   if(use)seed=use.code;
-  if(use?use.code!==null:(SET.random||seed)){ // susunan acak (juga bila kode kasus datang dari tautan #/kasus/<id>/<kode>): orang & denah sama, posisi + clue baru (jawaban tetap tunggal)
+  if(use?use.code!==null:((SET.random&&!lv.practice)||seed)){ // susunan acak (juga bila kode kasus datang dari tautan #/kasus/<id>/<kode>): orang & denah sama, posisi + clue baru (jawaban tetap tunggal)
     code=seed||newSeed();
     const g=generateCase(lv,code);
     if(g){lv=Object.assign({},lv,{people:g.people});sol=g.sol;}else{code=null;fellBack=true;}
@@ -118,13 +124,28 @@ function startLevel(idx,seed,fresh){
   document.documentElement.style.setProperty('--cell',cellSize(b.C)+'px');
   $('frame').classList.toggle('noAxis',!SET.axis);
   setMode('place');renderAll();applyBoardSize(); // applyBoardSize: kelas zoom + tombol Perbesar/Perkecil papan
-  const P=loadProg();P.last=lv.id;saveProg(P);
+  saveLast();
   $('timer').textContent=fmt(elapsed());
-  if(use)showResume();else showIntro();
+  showOpening();
   if(fellBack)setTimeout(()=>toast('Susunan acak gagal dibuat, kasus ini memakai clue tetap.',4500),400); // jarang; jangan diam-diam
   navTo(gameHash(),pushNext?'push':'replace');pushNext=false; // alamat kasus (+ kode) = tautan langsung
 }
-function renderAll(){renderBoard();renderCards();renderClue();renderBar();}
+function renderAll(){renderBoard();renderCards();renderClue();renderBar();renderCoach();}
+/* Pemandu kasus latihan (lv.coach): langkah pertama yang orangnya belum di kotak yang benar. */
+function renderCoach(){
+  const el=$('coach'),steps=S.lv.coach;el.hidden=!steps||S.done;if(!steps)return;
+  const right=id=>{const q=S.pos[id],s=S.sol.pos[id];return !!q&&q[0]===s[0]&&q[1]===s[1];};
+  const i=steps.findIndex(x=>!right(x.id)),step=steps[i];
+  let head='Langkah terakhir',text='Semua sudah di tempatnya. Ketuk tombol centang hijau untuk menunjuk pelakunya.';
+  if(step){
+    const p=S.lv.people.find(x=>x.id===step.id);
+    head=`Langkah ${i+1} dari ${steps.length+1}`;
+    if(S.mode==='note')text='Mode pensil sedang aktif. Ketuk tombol pensil untuk mematikannya.';
+    else if(S.sel!==step.id){text=`Ketuk kartu ${p.name} di bawah denah.`;$('track').querySelector(`[data-id="${step.id}"]`).classList.add('coachT');}
+    else text=(S.pos[step.id]?'Belum tepat. ':'')+step.text;
+  }
+  const html=`<b>${head}</b>${text}`;if(el.innerHTML!==html)el.innerHTML=html; // hanya bila berubah, agar pembaca layar tidak mengulang
+}
 
 function renderBar(){
   $('score').textContent=S.score.toLocaleString('id-ID');
@@ -269,6 +290,7 @@ function tapCard(id){
 /* Di layar pendek (≤ ±800px) kotak keterangan ada di bawah lipatan. Setelah kartu dipilih atau Bantuan dipakai, gulirkan halaman
    seperlunya sampai panel keterangan terlihat penuh (kartu karakter tetap terlihat di atasnya). Tidak bergulir bila sudah terlihat. */
 function revealClue(){
+  if(S.lv.practice){$('coach').scrollIntoView({block:'nearest'});return;} // latihan: pemandu (berisi keterangannya) di atas denah harus terlihat
   const pn=document.querySelector('.cluePanel');if(!pn)return;
   requestAnimationFrame(()=>{
     const r=pn.getBoundingClientRect();if(r.top>=0&&r.bottom<=window.innerHeight-8)return;
@@ -358,6 +380,7 @@ function investigate(auto){
 function accuse(){
   const {lv}=S,sus=lv.people.filter(p=>!p.victim);
   openModal(`<h2>Semua posisi cocok!</h2><p>Sekarang tunjuk pelakunya. Siapa yang membunuh ${lv.people.find(p=>p.victim).name}?</p>
+    ${lv.practice?'<p>Pelakunya adalah satu-satunya orang yang <b>seruangan dengan korban</b>.</p>':''}
     <div class="suspects">${sus.map(p=>`<button data-id="${p.id}"><div class="av" style="--c:${p.color}">${portrait(p)}</div>${p.name}</button>`).join('')}</div>
     <div class="row"><button class="btn" id="mClose">Periksa lagi</button></div>`);
   $('sheet').querySelectorAll('.suspects button').forEach(bt=>bt.onclick=()=>verdict(bt.dataset.id));
@@ -375,6 +398,7 @@ function verdict(id){
   S.done=true;syncTimer();dropGame(lv.id);
   const secs=elapsed();
   const vp=S.pos[lv.people.find(x=>x.victim).id],room=lv.roomInfo[b.cells[vp[0]][vp[1]].room].name;
+  if(lv.practice){practiceDone(p,room);return;}
   const P=loadProg(),prev=P.cases[lv.id]||{};
   P.cases[lv.id]={solved:true,best:prev.best?Math.min(prev.best,secs):secs,score:Math.max(prev.score||0,S.score)};P.last=lv.id;saveProg(P);
   const nextIdx=nextAfter(S.idx),isSpecial=!MAIN_IDX.includes(S.idx); // 'berikutnya' mengikuti daftar Pilih Kasus; Mode Khusus 9×9 tidak ikut urutan
@@ -392,6 +416,17 @@ function verdict(id){
   $('listBtn').onclick=()=>{closeModal();goBack(gameOrigin==='special'?'#/khusus':'#/kasus');};
 }
 
+/* Latihan selesai: tidak dicatat di progres. Lanjut ke kasus yang tadi dibuka pemain baru, atau kasus berikutnya yang belum selesai. */
+let afterPractice=null; // {idx,code}: kasus yang ditunda saat memilih latihan dari sambutan
+function practiceDone(p,room){
+  const next=afterPractice||(i=>i===undefined?null:{idx:i})(startCaseIdx());
+  renderAll();
+  openModal(`<h2>Latihan selesai!</h2><p><b>${p.name}</b> pelakunya, karena hanya dia yang berdua dengan korban di <b>${room}</b>.</p>
+    <p>Kasus lain memakai aturan yang sama dengan denah lebih besar. Kalau buntu, pakai Bantuan (kaca pembesar).</p>
+    <div class="row"><button class="btn" id="listBtn">Daftar kasus</button>${next?`<button class="btn pri" id="nextBtn">Main ${caseLabel(next.idx)}</button>`:''}</div>`);
+  if(next)$('nextBtn').onclick=()=>{afterPractice=null;closeModal();startLevel(next.idx,next.code);};
+  $('listBtn').onclick=()=>{afterPractice=null;closeModal();goBack('#/kasus');};
+}
 function hint(){ // petunjuk bertahap per karakter, dari umum ke kotak pasti (logika di engine.js: hintFor)
   if(S.done)return;
   if(S.hints>=MAX_HINTS){toast('Bantuan sudah habis');return;}
@@ -412,6 +447,19 @@ function hint(){ // petunjuk bertahap per karakter, dari umum ke kotak pasti (lo
 
 /* ---------- modals ---------- */
 function startPlay(){closeModal();S.started=true;syncTimer();}
+/* dialog pembuka kasus: lanjutkan permainan tersimpan, sambutan pemain baru, atau intro */
+function showOpening(){
+  if(S.dirty)showResume();
+  else if(!welcomed&&!S.lv.practice)showWelcome();
+  else showIntro();
+}
+function showWelcome(){
+  openModal(`<h2>Selamat datang!</h2><p>Tempatkan semua orang di denah, lalu tunjuk pelakunya.</p>${rulesHTML()}
+    <p>Mau coba kasus latihan dulu?</p>
+    <div class="row"><button class="btn" id="skipBtn">Langsung main</button><button class="btn pri" id="practiceBtn">Main latihan</button></div>`,true);
+  $('skipBtn').onclick=()=>{setWelcomed();saveLast();showIntro();};
+  $('practiceBtn').onclick=()=>{setWelcomed();afterPractice={idx:S.idx,code:S.code||undefined};startLevel(PRACTICE_IDX);};
+}
 function showResume(){
   const {lv}=S;
   openModal(`<h2>Lanjutkan permainan?</h2><p><b>${lv.title}</b> belum selesai.</p>
@@ -438,12 +486,13 @@ function showIntro(){
   $('rulesBtn').onclick=()=>showHelp(true);
 }
 /* ---------- Cara Main & Pengaturan (dipakai modal di permainan dan layar menu) ---------- */
-function helpHTML(){return `<ul>
+const rulesHTML=()=>`<ul>
       <li>Tiap <b>baris</b> dan <b>kolom</b> hanya boleh berisi <b>1 orang</b>.</li>
       <li>Perabot (sofa, kompor, rak, kasur, dll.) <b>tidak bisa ditempati</b>. <b>Karpet</b> dan <b>kursi</b> bisa.</li>
       <li>"Di samping" = bersebelahan langsung (atas/bawah/kiri/kanan) <b>di ruangan yang sama</b>. Benda di balik tembok tidak dihitung.</li>
       <li>Baris dihitung dari atas, kolom dari kiri.</li>
-      <li>Korban hanya berdua dengan pembunuh di satu ruangan.</li></ul>
+      <li>Korban hanya berdua dengan pembunuh di satu ruangan.</li></ul>`;
+function helpHTML(){return `${rulesHTML()}
     <ul><li><b>Tempatkan</b> (mode normal, seperti sudoku): ketuk karakter, lalu ketuk kotak. Karakter tetap terpilih: ketuk kotak lain untuk memindahnya, ketuk kotaknya lagi untuk mengangkat. Ketuk kartunya lagi untuk melepas pilihan.</li>
       <li>${IC.pencil} <b>Pensil (simulasi)</b>: pilih karakter, lalu ketuk beberapa kotak sebagai kandidat posisinya. Catatan kecil ini tidak dihitung saat diperiksa. Ketuk lagi untuk menghapus. Saat orang ditempatkan sungguhan, catatannya hilang otomatis.</li>
       <li>${IC.x} <b>Tanda X</b>: tandai kotak yang kamu yakini kosong.</li>
@@ -494,11 +543,12 @@ function resetProgress(){
 /* ---------- navigasi layar: menu, Pilih Kasus, Mode Khusus, Pengaturan, Cara Main, Tentang, permainan ---------- */
 const CASE_COUNT=40; // Pilih Kasus & Mulai memakai 40 kasus utama (kasus 9x9 tidak masuk daftar utama)
 const SCREENS={menu:'scrMenu',levels:'scrLevels',special:'scrSpecial',settings:'scrSettings',help:'scrHelp',about:'scrAbout',game:'scrGame'};
-const MAIN_IDX=LEVELS.map((_,i)=>i).filter(i=>!(LEVELS[i].rooms.length===9&&LEVELS[i].rooms[0].length===9)).slice(0,CASE_COUNT);
+const PRACTICE_IDX=LEVELS.findIndex(l=>l.practice);
+const MAIN_IDX=LEVELS.map((_,i)=>i).filter(i=>i!==PRACTICE_IDX&&!(LEVELS[i].rooms.length===9&&LEVELS[i].rooms[0].length===9)).slice(0,CASE_COUNT);
 const SPECIAL_IDX=LEVELS.map((_,i)=>i).filter(i=>LEVELS[i].rooms.length===9&&LEVELS[i].rooms[0].length===9);
 /* Nomor kasus mengikuti urutan daftar (MAIN_IDX), bukan indeks LEVELS (A-12); Mode Khusus punya label sendiri (K1, Khusus 1). */
 const caseNo=i=>{const k=MAIN_IDX.indexOf(i);return k>=0?String(k+1):'K'+(SPECIAL_IDX.indexOf(i)+1);};
-const caseLabel=i=>{const k=MAIN_IDX.indexOf(i);return k>=0?'Kasus '+(k+1):'Khusus '+(SPECIAL_IDX.indexOf(i)+1);};
+const caseLabel=i=>{if(i===PRACTICE_IDX)return 'Latihan';const k=MAIN_IDX.indexOf(i);return k>=0?'Kasus '+(k+1):'Khusus '+(SPECIAL_IDX.indexOf(i)+1);};
 let gameOrigin='menu'; // layar tempat permainan dibuka; tombol kembali di permainan kembali ke sana
 const isOpenCase=i=>SET.random||!!validLevels[i]; // kasus dengan clue tetap yang cacat dikunci
 const isSolved=(i,prog)=>!!(prog[LEVELS[i].id]&&prog[LEVELS[i].id].solved);
@@ -527,7 +577,7 @@ function navTo(h,mode){
   }catch(e){/* riwayat tidak tersedia */}
 }
 const gameHash=()=>hashFor({screen:'game',id:S.lv.id,code:S.code});
-const originHash=()=>gameOrigin==='special'?'#/khusus':gameOrigin==='levels'?'#/kasus':'#/';
+const originHash=()=>gameOrigin==='help'?'#/aturan':gameOrigin==='special'?'#/khusus':gameOrigin==='levels'?'#/kasus':'#/';
 function goBack(target){
   if(history.state&&history.state.prev===target){history.back();return;}
   navTo(target,'replace');applyRoute(target);
@@ -536,16 +586,16 @@ function goBack(target){
 function resolveRoute(h){
   const r=parseHash(h);if(r.screen!=='game')return {r};
   const idx=LEVELS.findIndex(l=>l.id===r.id),special=SPECIAL_IDX.includes(idx);
-  return idx<0||!(special||MAIN_IDX.includes(idx))||!isOpenCase(idx)?{r:{screen:'menu'}}:{r,idx,special};
+  return idx<0||!(special||idx===PRACTICE_IDX||MAIN_IDX.includes(idx))||!isOpenCase(idx)?{r:{screen:'menu'}}:{r,idx,special};
 }
 function applyRoute(h){
   const {r,idx,special}=resolveRoute(h);
   if(r.screen==='game'){
     const prev=(history.state&&history.state.prev)||'';
-    gameOrigin=special?'special':prev==='#/'?'menu':'levels';
+    gameOrigin=special?'special':prev==='#/'?'menu':prev==='#/aturan'?'help':'levels';
     if(S&&S.lv.id===r.id&&(r.code?S.code===r.code:S.code==null)){ // kasus yang sedang dimainkan: lanjutkan, jangan mulai ulang
       go('game',true);document.documentElement.style.setProperty('--cell',cellSize(S.b.C)+'px');renderAll();
-      if(!S.started&&!S.done){if(S.dirty)showResume();else showIntro();} // dialog awal ikut tertutup saat pindah layar
+      if(!S.started&&!S.done)showOpening(); // dialog awal ikut tertutup saat pindah layar
     }else{go('game',true);startLevel(idx,r.code);}
     return;
   }
@@ -646,6 +696,7 @@ $('zoomBtn').onclick=()=>setSetting('zoom',!SET.zoom);
 $('menuStart').onclick=()=>{const i=startCaseIdx();if(i===undefined)go('levels');else playCase(i,'menu');};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.classList.contains('back')?goBack('#/'):go(b.dataset.go));
 $('helpBody').innerHTML=helpHTML();
+$('helpPractice').onclick=()=>{setWelcomed();afterPractice=null;playCase(PRACTICE_IDX,'help');};
 $('menuSettings').onclick=()=>openSettings('menu');
 applySettings();
 
