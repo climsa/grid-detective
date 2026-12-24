@@ -154,6 +154,8 @@ if (!wantId && !wantFile) {
 // Hanya pada validasi penuh; mode --id/--file memeriksa satu kasus saja.
 if (!wantId && !wantFile) {
   const gen = require('./check-generator')(fail);
+  const diff = require('./check-difficulty')(fail);
+  console.log(`\nTingkat: ${diff.cases} kasus (${diff.per.join('/')} Mudah/Sedang/Sulit), ${diff.codes} kode cadangan cocok, ${diff.solved} susunan terpecahkan oleh pengukur.`);
   console.log(`\nGenerator: ${gen.layouts} susunan acak dicek, ${gen.nulls} null, ${gen.golden} kode kasus lama sama persis, ${gen.dulunNull} seed yang dulu null kini valid; panggilan terlama ${gen.maxMs} ms.`);
 }
 
