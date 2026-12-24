@@ -27,14 +27,19 @@ const store={get(k,d){try{const v=localStorage.getItem('dgrid:'+k);return v?JSON
              set(k,v){try{localStorage.setItem('dgrid:'+k,JSON.stringify(v));}catch(e){}}};
 /* Progres disimpan di 'dgrid:progress' dengan versi: {v:1, cases:{<id kasus>:{solved,best,score}}, last:<id kasus terakhir dimainkan>}.
    Format lama (peta id→data tanpa 'v') dimigrasi saat dibaca. Data rusak atau versi tak dikenal dianggap kosong (mulai dari awal,
-   tanpa error). Bila format berubah, naikkan PROG_V dan tambahkan migrasi di loadProg(). */
+   tanpa error). Bila format berubah, naikkan PROG_V dan tambahkan migrasi di loadProg().
+   times (opsional) = waktu terbaik per tingkat, {1|2|3: detik}. Field tambahan ini sengaja tidak menaikkan PROG_V: skrip lama yang masih
+   ada di cache browser cukup mengabaikannya, sedangkan versi yang tidak dikenalnya akan dianggap kosong lalu tertimpa.
+   best = waktu terbaik versi lama tanpa tingkat; disimpan apa adanya, tidak diperbarui lagi. */
 const PROG_V=1;
 const isObj=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
 const isNum=n=>typeof n==='number'&&isFinite(n);
 const emptyProg=()=>({v:PROG_V,cases:{},last:null});
+function cleanTimes(t){if(!isObj(t))return null;const o={};for(const k of [1,2,3])if(isNum(t[k])&&t[k]>=0)o[k]=t[k];return Object.keys(o).length?o:null;}
 function cleanCases(m){
   const out={};if(!isObj(m))return out;
-  for(const id of Object.keys(m)){const e=m[id];if(!isObj(e))continue;out[id]={solved:e.solved===true,best:isNum(e.best)?e.best:0,score:isNum(e.score)?e.score:0};}
+  for(const id of Object.keys(m)){const e=m[id];if(!isObj(e))continue;out[id]={solved:e.solved===true,best:isNum(e.best)?e.best:0,score:isNum(e.score)?e.score:0};
+    const t=cleanTimes(e.times);if(t)out[id].times=t;}
   return out;
 }
 function loadProg(){
@@ -53,7 +58,7 @@ const SET=Object.assign({},SET_DEFAULT,(v=>isObj(v)?v:{})(store.get('settings',{
 SET.musicVol=clampVol(SET.musicVol);SET.sfxVol=clampVol(SET.sfxVol);
 if(!['normal','large','xl'].includes(SET.textSize))SET.textSize='normal';
 const validLevels=LEVELS.map(lv=>{const s=solve(lv,2);if(s.length!==1)console.warn(`Kasus "${lv.id}" punya ${s.length} solusi — perbaiki clue.`);return s.length===1?s[0]:null;});
-const MAX_HINTS=6, BASE_SCORE=1500, PEN={hint:[0,50,150],check:50,accuse:200}; // hint: pengurangan skor [-, petunjuk arah (tingkat awal), kotak pasti]
+const MAX_HINTS=6, BASE_SCORE=[0,1000,1500,2000], PEN={hint:[0,50,150],check:50,accuse:200}; // BASE_SCORE: skor awal per tingkat [-, Mudah, Sedang, Sulit]; hint: pengurangan skor [-, petunjuk arah (tingkat awal), kotak pasti]
 
 let S=null;
 
@@ -96,7 +101,7 @@ const tierTag=n=>`<b class="tier t${n}">${DIFF_NAME[n]}</b>`;
 const loadGames=()=>readGames(store.get('games',null));
 function saveGame(){ // hanya bila sudah dimulai, belum selesai, dan pemain sudah melakukan sesuatu
   if(!S||!S.started||S.done||S.lv.practice)return;
-  if(!S.dirty&&!(Object.keys(S.pos).length||S.marks.size||Object.keys(S.notes).length||S.hints||S.score<BASE_SCORE))return;
+  if(!S.dirty&&!(Object.keys(S.pos).length||S.marks.size||Object.keys(S.notes).length||S.hints||S.score<BASE_SCORE[S.level]))return;
   S.dirty=true;
   const g=loadGames();g[S.lv.id]=packGame(S,playedMs());store.set('games',{v:GAME_V,games:g});
 }
@@ -128,11 +133,11 @@ function startLevel(idx,seed,fresh){
     code=got.code;
     if(g){lv=Object.assign({},lv,{people:g.people});sol=g.sol;}else{code=null;fellBack=true;}
   }
-  const b=buildBoard(lv);
-  S={idx,lv,b,sol,code,pos:{},marks:new Set(),notes:{},sel:null,focus:null,mode:'place',undo:[],redo:[],
-     hints:0,score:BASE_SCORE,wrong:0,t0:null,ms:0,started:false,dirty:false,done:false,phase:1};
+  const b=buildBoard(lv),level=(measure(lv)||{level:2}).level; // tingkat susunan ini (bukan target kasus): menentukan skor awal & rekor waktu
+  S={idx,lv,b,sol,code,level,pos:{},marks:new Set(),notes:{},sel:null,focus:null,mode:'place',undo:[],redo:[],
+     hints:0,score:BASE_SCORE[level],wrong:0,t0:null,ms:0,started:false,dirty:false,done:false,phase:1};
   if(use){
-    const g=sol&&code===use.code?unpackGame(use,lv,b,{hints:MAX_HINTS,score:BASE_SCORE}):null;
+    const g=sol&&code===use.code?unpackGame(use,lv,b,{hints:MAX_HINTS,score:Math.max(...BASE_SCORE)}):null; // batas umum: simpanan lama memakai skor awal 1500 untuk semua tingkat
     if(!g){dropGame(lv.id);startLevel(idx,asked,true);return;} // rusak, atau kasusnya sudah berubah: mulai dari awal
     Object.assign(S,g,{dirty:true});
   }
@@ -421,7 +426,9 @@ function verdict(id){
   const vp=S.pos[lv.people.find(x=>x.victim).id],room=lv.roomInfo[b.cells[vp[0]][vp[1]].room].name;
   if(lv.practice){practiceDone(p,room);return;}
   const P=loadProg(),prev=P.cases[lv.id]||{};
-  P.cases[lv.id]={solved:true,best:prev.best?Math.min(prev.best,secs):secs,score:Math.max(prev.score||0,S.score)};P.last=lv.id;saveProg(P);
+  const lvl=S.level,old=(prev.times||{})[lvl],record=old!==undefined&&secs<old; // rekor waktu hanya dibandingkan dengan tingkat yang sama
+  const times=Object.assign({},prev.times,{[lvl]:old===undefined?secs:Math.min(old,secs)});
+  P.cases[lv.id]={solved:true,best:prev.best||0,score:Math.max(prev.score||0,S.score),times};P.last=lv.id;saveProg(P);
   const nextIdx=nextAfter(S.idx),isSpecial=!MAIN_IDX.includes(S.idx); // 'berikutnya' mengikuti daftar Pilih Kasus; Mode Khusus 9×9 tidak ikut urutan
   const hasNext=nextIdx!==undefined;
   renderBar();
@@ -429,6 +436,7 @@ function verdict(id){
     <p><b>${p.name}</b> (${p.role}) adalah pelakunya — hanya dia yang berdua dengan korban di <b>${room}</b>.</p>
     ${storyBox(`Rahasia ${p.name}`,p.story&&p.story.rahasia)}
     <div class="stats"><div><b>${S.score.toLocaleString('id-ID')}</b>Skor</div><div><b>${fmt(secs)}</b>Waktu</div><div><b>${S.hints}</b>Bantuan</div></div>
+    <p id="bestTime" style="font-size:14px">${record?`<b>Rekor waktu baru!</b> Sebelumnya ${fmt(old)}`:`Waktu terbaik: <b>${fmt(times[lvl])}</b>`} (tingkat ${DIFF_NAME[lvl]})</p>
     ${S.code?`<p style="font-size:13px;margin:0 0 4px">Kode kasus ini: <b>${S.code}</b> — bagikan ke teman supaya mereka main susunan yang sama.</p>`:''}
     ${S.code?`<div class="row"><button class="btn" id="againBtn">🎲 Main lagi (posisi baru)</button></div>`:''}
     <div class="row">${hasNext?`<button class="btn pri" id="nextBtn">Kasus berikutnya</button>`:isSpecial?'':`<button class="btn" disabled>Kasus baru segera hadir</button>`}
@@ -495,7 +503,7 @@ function showIntro(){
   openModal(`<div class="det"><div class="f">${IC.detective}</div><div><h2 style="margin:0">${lv.title}</h2><span style="color:#b9b3ff;font-weight:600;font-size:13px">${caseLabel(S.idx)} · ${lv.location}</span></div></div>
     <p>${lv.intro}</p>
     ${lv.story?`<div class="story"><p><b>Latar:</b> ${lv.story.latar}</p><p><b>Motif:</b> ${lv.story.motif}</p></div>`:''}
-    <p style="font-size:14px">${lv.people.length-1} tersangka · ${Object.keys(lv.roomInfo).length} ruangan · denah ${lv.rooms.length}×${lv.rooms[0].length} · tingkat <b>${DIFF_NAME[measure(lv).level]}</b></p>
+    <p style="font-size:14px">${lv.people.length-1} tersangka · ${Object.keys(lv.roomInfo).length} ruangan · denah ${lv.rooms.length}×${lv.rooms[0].length} · tingkat <b>${DIFF_NAME[S.level]}</b> · skor awal ${BASE_SCORE[S.level].toLocaleString('id-ID')}</p>
     ${S.code?`<div class="codeBox"><div><small>Kode kasus</small><b>${S.code}</b></div><button class="btn" id="rerollBtn">🎲 Acak lagi</button></div>
     <div class="codeIn"><input id="codeInput" inputmode="numeric" maxlength="6" placeholder="Punya kode dari teman?"><button class="btn" id="useCode">Pakai</button></div>`:''}
     ${loadGames()[lv.id]?'<p class="note" id="replaceNote">Permainan tersimpan untuk kasus ini diganti begitu kamu membuat langkah pertama.</p>':''}
@@ -519,6 +527,7 @@ function helpHTML(){return `${rulesHTML()}
       <li>${IC.pencil} <b>Pensil (simulasi)</b>: pilih karakter, lalu ketuk beberapa kotak sebagai kandidat posisinya. Catatan kecil ini tidak dihitung saat diperiksa. Ketuk lagi untuk menghapus. Saat orang ditempatkan sungguhan, catatannya hilang otomatis.</li>
       <li>${IC.x} <b>Tanda X</b>: tandai kotak yang kamu yakini kosong.</li>
       <li>Penghapus: ketuk orang/tanda X untuk menghapusnya.</li>
+      <li><b>Skor awal</b> mengikuti tingkat: Mudah ${BASE_SCORE[1].toLocaleString('id-ID')}, Sedang ${BASE_SCORE[2].toLocaleString('id-ID')}, Sulit ${BASE_SCORE[3].toLocaleString('id-ID')}. Waktu terbaik dicatat terpisah untuk tiap tingkat dan tidak memengaruhi skor.</li>
       <li>${IC.lens} Bantuan bertahap (maks. ${MAX_HINTS} ketukan): petunjuk arah dulu (−${PEN.hint[1]} skor tiap ketukan), lalu makin jelas sampai kotak pasti (−${PEN.hint[2]}). Membatalkan (undo) tidak mengembalikan Bantuan yang sudah dipakai maupun skornya. ${IC.check} Selidiki mengurangi ${PEN.check} skor jika belum tepat; menuduh orang yang salah mengurangi ${PEN.accuse}.</li>
       <li>Ketuk benda untuk melihat namanya.</li></ul>
     `;}
@@ -630,7 +639,8 @@ window.addEventListener('popstate',()=>applyRoute(location.hash));
 function caseCard(i,kind){
   const lv=LEVELS[i],pr=loadProg().cases[lv.id]||{};
   const label={locked:'Terkunci',open:'Terbuka',done:'Selesai',avail:'Tersedia'}[kind];
-  const score=kind==='done'&&pr.score?`<small>${pr.score.toLocaleString('id-ID')}</small>`:'';
+  const tm=(pr.times||{})[kind==='locked'?0:caseLevel(i)]; // rekor waktu pada tingkat yang tertulis di kartu
+  const score=kind!=='done'?'':(pr.score?`<small>Skor ${pr.score.toLocaleString('id-ID')}</small>`:'')+(tm===undefined?'':`<small>Waktu ${fmt(tm)}</small>`);
   return `<button class="lv ${kind}" data-i="${i}"${kind==='locked'?' disabled':''}><div class="n">${caseNo(i)}</div><div class="t"><b>${lv.title}</b><span>${lv.location}</span><span>${lv.rooms.length}×${lv.rooms[0].length} · ${lv.people.length} orang</span>${kind==='locked'?'':tierTag(caseLevel(i))}</div><div class="st">${label}${score}</div></button>`;
 }
 function bindCards(el,from){el.querySelectorAll('.lv:not([disabled])').forEach(bt=>bt.onclick=()=>playCase(+bt.dataset.i,from));}
