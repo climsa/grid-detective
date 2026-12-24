@@ -75,23 +75,52 @@ function applyBoardSize(){
   if(!z){bw.scrollLeft=0;bw.scrollTop=0;}
 }
 const newSeed=()=>100000+Math.floor(Math.random()*900000);
-function startLevel(idx,seed){
+/* Permainan yang sedang berjalan (bentuk data & pemeriksaan: savegame.js). Disimpan setelah tiap langkah, dan saat halaman disembunyikan. */
+const loadGames=()=>readGames(store.get('games',null));
+function saveGame(){ // hanya bila sudah dimulai, belum selesai, dan pemain sudah melakukan sesuatu
+  if(!S||!S.started||S.done)return;
+  if(!S.dirty&&!(Object.keys(S.pos).length||S.marks.size||Object.keys(S.notes).length||S.hints||S.score<BASE_SCORE))return;
+  S.dirty=true;
+  const g=loadGames();g[S.lv.id]=packGame(S,playedMs());store.set('games',{v:GAME_V,games:g});
+}
+function dropGame(id){const g=loadGames();if(!(id in g))return;delete g[id];store.set('games',{v:GAME_V,games:g});}
+/* Waktu bermain: S.ms terkumpul + potongan yang sedang berjalan sejak S.t0 (null = jeda).
+   Jalan hanya bila permainan sudah dimulai, layar permainan tampil, dan halaman terlihat. */
+const playedMs=()=>S.ms+(S.t0===null?0:Math.max(0,Date.now()-S.t0));
+function syncTimer(){
+  if(!S)return;
+  const run=S.started&&!S.done&&!document.hidden&&$('scrGame').classList.contains('show');
+  if(run){if(S.t0===null)S.t0=Date.now();}
+  else if(S.t0!==null){S.ms=playedMs();S.t0=null;saveGame();}
+  $('timer').textContent=fmt(elapsed());
+}
+/* seed: kode kasus tertentu (tautan/kode teman). fresh: abaikan permainan tersimpan dan buat susunan baru. */
+function startLevel(idx,seed,fresh){
+  const saved=fresh?null:loadGames()[LEVELS[idx].id],use=savedCodeOk(saved)&&(!seed||saved.code===seed)?saved:null;
+  const asked=seed;
   let lv=LEVELS[idx],sol=validLevels[idx],code=null,fellBack=false;
-  if(SET.random||seed){ // susunan acak (juga bila kode kasus datang dari tautan #/kasus/<id>/<kode>): orang & denah sama, posisi + clue baru (jawaban tetap tunggal)
+  if(use)seed=use.code;
+  if(use?use.code!==null:(SET.random||seed)){ // susunan acak (juga bila kode kasus datang dari tautan #/kasus/<id>/<kode>): orang & denah sama, posisi + clue baru (jawaban tetap tunggal)
     code=seed||newSeed();
     const g=generateCase(lv,code);
     if(g){lv=Object.assign({},lv,{people:g.people});sol=g.sol;}else{code=null;fellBack=true;}
   }
   const b=buildBoard(lv);
   S={idx,lv,b,sol,code,pos:{},marks:new Set(),notes:{},sel:null,focus:null,mode:'place',undo:[],redo:[],
-     hints:0,score:BASE_SCORE,wrong:0,t0:null,done:false,phase:1};
+     hints:0,score:BASE_SCORE,wrong:0,t0:null,ms:0,started:false,dirty:false,done:false,phase:1};
+  if(use){
+    const g=sol&&code===use.code?unpackGame(use,lv,b,{hints:MAX_HINTS,score:BASE_SCORE}):null;
+    if(!g){dropGame(lv.id);startLevel(idx,asked,true);return;} // rusak, atau kasusnya sudah berubah: mulai dari awal
+    Object.assign(S,g,{dirty:true});
+  }
   $('caseName').firstChild.textContent=lv.title;
   $('caseSub').textContent=caseLabel(idx)+(code?' · Kode '+code:' · '+lv.location);
   document.documentElement.style.setProperty('--cell',cellSize(b.C)+'px');
   $('frame').classList.toggle('noAxis',!SET.axis);
   setMode('place');renderAll();applyBoardSize(); // applyBoardSize: kelas zoom + tombol Perbesar/Perkecil papan
   const P=loadProg();P.last=lv.id;saveProg(P);
-  showIntro();
+  $('timer').textContent=fmt(elapsed());
+  if(use)showResume();else showIntro();
   if(fellBack)setTimeout(()=>toast('Susunan acak gagal dibuat, kasus ini memakai clue tetap.',4500),400); // jarang; jangan diam-diam
   navTo(gameHash(),pushNext?'push':'replace');pushNext=false; // alamat kasus (+ kode) = tautan langsung
 }
@@ -105,6 +134,7 @@ function renderBar(){
   $('hintW').querySelector('.cnt')?.remove();
   $('hintW').insertAdjacentHTML('beforeend',`<span class="cnt">${left}</span>`);
   $('hintW').classList.toggle('dis',left<=0);
+  saveGame(); // renderBar dipanggil setelah setiap langkah dan pengurangan skor
 }
 
 function renderBoard(){
@@ -342,7 +372,7 @@ function verdict(id){
       <div class="row"><button class="btn pri" id="again">Tuduh lagi</button></div>`);
     $('again').onclick=accuse;return;
   }
-  S.done=true;
+  S.done=true;syncTimer();dropGame(lv.id);
   const secs=elapsed();
   const vp=S.pos[lv.people.find(x=>x.victim).id],room=lv.roomInfo[b.cells[vp[0]][vp[1]].room].name;
   const P=loadProg(),prev=P.cases[lv.id]||{};
@@ -381,6 +411,15 @@ function hint(){ // petunjuk bertahap per karakter, dari umum ke kotak pasti (lo
 }
 
 /* ---------- modals ---------- */
+function startPlay(){closeModal();S.started=true;syncTimer();}
+function showResume(){
+  const {lv}=S;
+  openModal(`<h2>Lanjutkan permainan?</h2><p><b>${lv.title}</b> belum selesai.</p>
+    <div class="stats"><div><b>${Object.keys(S.pos).length}/${lv.people.length}</b>Ditempatkan</div><div><b>${S.score.toLocaleString('id-ID')}</b>Skor</div><div><b>${fmt(elapsed())}</b>Waktu</div></div>
+    <div class="row"><button class="btn" id="freshBtn">Mulai baru</button><button class="btn pri" id="resumeBtn">Lanjutkan</button></div>`,true);
+  $('resumeBtn').onclick=startPlay;
+  $('freshBtn').onclick=()=>startLevel(S.idx,undefined,true);
+}
 function showIntro(){
   const {lv}=S;
   openModal(`<div class="det"><div class="f">${IC.detective}</div><div><h2 style="margin:0">${lv.title}</h2><span style="color:#b9b3ff;font-weight:600;font-size:13px">${caseLabel(S.idx)} · ${lv.location}</span></div></div>
@@ -389,12 +428,13 @@ function showIntro(){
     <p style="font-size:14px">${lv.people.length-1} tersangka · ${Object.keys(lv.roomInfo).length} ruangan · denah ${lv.rooms.length}×${lv.rooms[0].length}</p>
     ${S.code?`<div class="codeBox"><div><small>Kode kasus</small><b>${S.code}</b></div><button class="btn" id="rerollBtn">🎲 Acak lagi</button></div>
     <div class="codeIn"><input id="codeInput" inputmode="numeric" maxlength="6" placeholder="Punya kode dari teman?"><button class="btn" id="useCode">Pakai</button></div>`:''}
+    ${loadGames()[lv.id]?'<p class="note" id="replaceNote">Permainan tersimpan untuk kasus ini diganti begitu kamu membuat langkah pertama.</p>':''}
     <div class="row"><button class="btn" id="rulesBtn">Aturan</button><button class="btn pri" id="goBtn">Mulai</button></div>`,true);
   if(S.code){
-    $('rerollBtn').onclick=()=>startLevel(S.idx);
+    $('rerollBtn').onclick=()=>startLevel(S.idx,undefined,true);
     $('useCode').onclick=()=>{const v=+$('codeInput').value.trim();if(!(v>=100000&&v<=999999)){toast('Kode harus 6 angka');return;}startLevel(S.idx,v);};
   }
-  $('goBtn').onclick=()=>{closeModal();if(!S.t0)S.t0=Date.now();showBanner(1,'TEMPATKAN TERSANGKA');};
+  $('goBtn').onclick=()=>{startPlay();showBanner(1,'TEMPATKAN TERSANGKA');};
   $('rulesBtn').onclick=()=>showHelp(true);
 }
 /* ---------- Cara Main & Pengaturan (dipakai modal di permainan dan layar menu) ---------- */
@@ -413,7 +453,7 @@ function helpHTML(){return `<ul>
     `;}
 function showHelp(fromIntro){
   openModal(`<h2>Aturan main</h2>${helpHTML()}<div class="row"><button class="btn pri" id="okBtn">Mengerti</button></div>`,true);
-  $('okBtn').onclick=()=>{if(fromIntro&&!S.t0)showIntro();else closeModal();};
+  $('okBtn').onclick=()=>{if(fromIntro&&!S.started)showIntro();else closeModal();};
 }
 /* ---------- halaman pengaturan: layar scrSettings (bukan modal), dibuka dari menu utama & dari dalam kasus ---------- */
 let setFrom='menu'; // layar asal; tombol kembali di Pengaturan kembali ke sana
@@ -445,10 +485,10 @@ function closeSettings(){
   if(setFrom==='game'&&S){applyBoardSize();renderAll();}
 }
 function resetProgress(){
-  openModal(`<h2>Reset progres?</h2><p>Status selesai, skor, dan waktu terbaik semua kasus akan dihapus. Pengaturan tidak ikut dihapus. Tindakan ini tidak bisa dibatalkan.</p>
+  openModal(`<h2>Reset progres?</h2><p>Status selesai, skor, waktu terbaik, dan permainan yang belum selesai di semua kasus akan dihapus. Pengaturan tidak ikut dihapus. Tindakan ini tidak bisa dibatalkan.</p>
     <div class="row"><button class="btn" id="mClose">Batal</button><button class="btn danger" id="yes">Hapus progres</button></div>`);
   $('mClose').onclick=closeModal;
-  $('yes').onclick=()=>{saveProg(emptyProg());closeModal();toast('Progres sudah direset');};
+  $('yes').onclick=()=>{S=null;saveProg(emptyProg());store.set('games',{v:GAME_V,games:{}});closeModal();toast('Progres sudah direset');};
 }
 
 /* ---------- navigasi layar: menu, Pilih Kasus, Mode Khusus, Pengaturan, Cara Main, Tentang, permainan ---------- */
@@ -470,6 +510,7 @@ function go(name,noNav){ // noNav: dipanggil dari riwayat/alamat; permainan ('ga
   if(name==='levels')renderLevels();
   if(name==='special')renderSpecial();
   window.scrollTo(0,0);
+  syncTimer(); // jeda di luar layar permainan (Pengaturan, menu), jalan lagi saat kembali
   if(!noNav&&name!=='game')navTo(SCREEN_ROUTE[name],'push');
 }
 
@@ -504,6 +545,7 @@ function applyRoute(h){
     gameOrigin=special?'special':prev==='#/'?'menu':'levels';
     if(S&&S.lv.id===r.id&&(r.code?S.code===r.code:S.code==null)){ // kasus yang sedang dimainkan: lanjutkan, jangan mulai ulang
       go('game',true);document.documentElement.style.setProperty('--cell',cellSize(S.b.C)+'px');renderAll();
+      if(!S.started&&!S.done){if(S.dirty)showResume();else showIntro();} // dialog awal ikut tertutup saat pindah layar
     }else{go('game',true);startLevel(idx,r.code);}
     return;
   }
@@ -547,7 +589,7 @@ function closeModal(){$('modal').classList.remove('show');}
 let bnT;function showBanner(n,t){$('bnN').textContent=n;$('bnT').textContent=t;$('banner').classList.add('show');clearTimeout(bnT);bnT=setTimeout(()=>$('banner').classList.remove('show'),1800);}
 let tT;function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),ms||2000);}
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-const elapsed=()=>S.t0?Math.floor((Date.now()-S.t0)/1000):0;
+const elapsed=()=>Math.floor(playedMs()/1000);
 
 /* ---------- wiring ---------- */
 $('penBtn').onclick=()=>{const on=S.mode!=='note';setMode(on?'note':'place');renderAll();toast(on?'Mode pensil: simulasi posisi (tidak dihitung)':'Mode pensil mati: tempatkan sungguhan');};
@@ -592,8 +634,11 @@ window.addEventListener('pointermove',e=>{
 });
 window.addEventListener('pointerup',()=>{if(!drag)return;drag=null;if(dragMoved){TR.classList.remove('drag');}});
 TR.addEventListener('click',e=>{if(dragMoved){e.stopPropagation();e.preventDefault();dragMoved=false;}},true); // drag bukan tap kartu
-$('modal').onclick=e=>{if(e.target.id==='modal'&&!modalLocked&&!S.done)closeModal();};
+$('modal').onclick=e=>{if(e.target.id==='modal'&&!modalLocked&&!(S&&S.done))closeModal();};
 setInterval(()=>{if(S&&!S.done)$('timer').textContent=fmt(elapsed());},1000);
+document.addEventListener('visibilitychange',syncTimer);
+window.addEventListener('pageshow',syncTimer);
+window.addEventListener('pagehide',saveGame);
 window.addEventListener('resize',applyBoardSize);
 $('zoomBtn').onclick=()=>setSetting('zoom',!SET.zoom);
 

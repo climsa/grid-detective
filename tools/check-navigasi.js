@@ -105,7 +105,7 @@ function serve() {
     pg = await fresh();
     await pg.evaluate(() => { SET.random = false; });
     await pg.click('#menuStart'); await pg.waitForTimeout(250);
-    await pg.evaluate(() => { closeModal(); });
+    await pg.click('#goBtn'); // mulai seperti pemain; intro yang belum dimulai tampil lagi saat kembali ke kasus
     await pg.click('#hintBtn'); await pg.waitForTimeout(150);
     const before = await pg.evaluate(() => ({ id: S.lv.id, hints: S.hints, score: S.score, placed: Object.keys(S.pos).length, undo: S.undo.length, prog: localStorage.getItem('dgrid:progress') }));
     await pg.click('#setBtn'); await pg.waitForTimeout(250);
