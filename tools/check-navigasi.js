@@ -44,6 +44,7 @@ function serve() {
     const errs = [];
     const fresh = async (hash = '') => {
       const pg = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+      await pg.addInitScript(() => { try { localStorage.setItem('dgrid:welcomed', 'true'); } catch (e) {} }); // pemain lama: tanpa sambutan
       pg.on('pageerror', (e) => errs.push(e.message));
       await pg.goto('about:blank');
       await pg.goto(base + hash); await pg.waitForTimeout(250);

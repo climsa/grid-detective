@@ -16,6 +16,9 @@ const T = (name, ok, info) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'GA
     const pg = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
     pg.on('pageerror', (e) => errs.push(e.message));
     await pg.clock.install({ time: new Date('2026-01-01T00:00:00Z') }); // waktu palsu: tanpa menunggu sungguhan
+    // pemain lama: tanpa sambutan. Ditulis dari halaman, bukan addInitScript: di file:// skrip awal yang menulis localStorage
+    // kadang membuat isi localStorage hilang saat muat ulang (efek alat tes; tidak terjadi tanpa skrip awal).
+    await pg.goto(url); await pg.evaluate(() => setWelcomed()); await pg.goto('about:blank');
     await pg.goto(url + hash);
     return pg;
   };

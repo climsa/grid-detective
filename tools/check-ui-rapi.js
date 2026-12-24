@@ -17,6 +17,7 @@ const T = (name, ok, info = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' 
   const errs = [];
   const open = async (w, h) => {
     const pg = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage();
+    await pg.addInitScript(() => { try { localStorage.setItem('dgrid:welcomed', 'true'); } catch (e) {} }); // pemain lama: tanpa sambutan
     pg.on('pageerror', (e) => errs.push(e.message));
     await pg.goto(url); await pg.waitForTimeout(250);
     return pg;

@@ -77,10 +77,27 @@ function checkData(lv) {
   return true;
 }
 
+// Kasus latihan: pemandu mencakup semua orang, dan mengikuti langkahnya selalu menyisakan tepat satu kotak yang mungkin untuk
+// orang berikutnya (clue sendiri + baris/kolom yang belum terpakai), jadi tiap langkah memang bisa disimpulkan pemain.
+function checkCoach(lv) {
+  const steps = lv.coach || [], sol = solve(lv, 1)[0], b = gameApi.buildBoard(lv);
+  if (steps.length !== lv.people.length || new Set(steps.map((s) => s.id)).size !== steps.length || !sol) return fail(lv, 'coach harus memuat tiap orang tepat sekali');
+  const used = [];
+  for (const s of steps) {
+    const p = lv.people.find((x) => x.id === s.id);
+    if (!p || !s.text) { fail(lv, `coach "${s.id}" tidak dikenal atau tanpa teks`); continue; }
+    const free = b.cells.flat().filter((c) => b.walkable(c) && (p.clue || []).every((k) => gameApi.condOk(b, k, c.r, c.c)) && !used.some(([r, q]) => r === c.r || q === c.c));
+    const [r, c] = sol.pos[p.id];
+    if (free.length !== 1 || free[0].r !== r || free[0].c !== c) fail(lv, `coach "${s.id}": ada ${free.length} kotak yang mungkin pada langkah ini, seharusnya 1`);
+    used.push([r, c]);
+  }
+}
+
 // Struktur set kasus
 if (!Array.isArray(LEVELS)) { console.error('LEVELS bukan array'); process.exit(1); }
 const ids = LEVELS.map((l) => l.id);
-const main = LEVELS.filter((l) => !is9x9(l));
+const main = LEVELS.filter((l) => !is9x9(l) && !l.practice);
+const practice = LEVELS.filter((l) => l.practice);
 const special = LEVELS.filter(is9x9);
 let targets = LEVELS;
 if (wantId) {
@@ -102,6 +119,8 @@ if (wantId) {
 } else {
   ids.forEach((id, i) => { if (ids.indexOf(id) !== i) fail({ id }, 'id kasus dobel'); });
   if (main.length < MAIN_COUNT) fail(null, `kasus utama ${main.length}, seharusnya minimal ${MAIN_COUNT}`);
+  if (practice.length !== 1) fail(null, `harus tepat 1 kasus latihan (practice:true), ditemukan ${practice.length}`);
+  for (const l of practice) checkCoach(l);
   if (!special.length) fail(null, 'tidak ada kasus Mode Khusus 9×9');
 }
 
@@ -138,7 +157,7 @@ if (!wantId && !wantFile) {
   console.log(`\nGenerator: ${gen.layouts} susunan acak dicek, ${gen.nulls} null, ${gen.golden} kode kasus lama sama persis, ${gen.dulunNull} seed yang dulu null kini valid; panggilan terlama ${gen.maxMs} ms.`);
 }
 
-console.log(wantId || wantFile ? `\n${checked} kasus diperiksa.` : `\n${checked} kasus diperiksa (${main.length} utama, ${special.length} khusus 9×9).`);
+console.log(wantId || wantFile ? `\n${checked} kasus diperiksa.` : `\n${checked} kasus diperiksa (${main.length} utama, ${special.length} khusus 9×9, ${practice.length} latihan).`);
 if (errors.length) {
   console.error(`\n${errors.length} masalah:\n- ` + errors.join('\n- '));
   process.exit(1);
