@@ -1,5 +1,11 @@
 /* Gaya Detektif Grid. Dimuat dari index.html (<link>). Tidak ada preprocessor.
    Variabel warna & font ada di :root di bagian atas. */
+/* Font dihosting sendiri (src/assets/fonts), subset latin dari Google Fonts, lisensi SIL OFL 1.1 (lihat README "Lisensi font").
+   Tanpa permintaan ke server luar. Fredoka: satu berkas font variabel untuk bobot 500, 600, 700 (sama seperti yang disajikan Google Fonts; bobot 400 jatuh ke 500). */
+@font-face{font-family:'Lilita One';font-style:normal;font-weight:400;font-display:swap;src:url("../assets/fonts/lilita-one-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Fredoka';font-style:normal;font-weight:500;font-stretch:100%;font-display:swap;src:url("../assets/fonts/fredoka-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Fredoka';font-style:normal;font-weight:600;font-stretch:100%;font-display:swap;src:url("../assets/fonts/fredoka-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Fredoka';font-style:normal;font-weight:700;font-stretch:100%;font-display:swap;src:url("../assets/fonts/fredoka-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   --navy:#211d5c; --navy2:#2c2780; --deep:#17143f; --purple:#9b6be0; --purple2:#7d4fcf; --purpleSh:#4f2f99;
   --gold:#f5c443; --hl:#ffe36e; --wall:#2a2a3d; --cell:52px;
@@ -203,7 +209,7 @@ svg{display:block}
 .scr.show{display:block}
 /* Latar menu: ilustrasi portrait untuk semua lebar layar (cover). Lapisan gradient navy paling bawah
    jadi cadangan bila gambar tidak termuat. Layar selalu portrait; konten dibatasi 480px dan di tengah. */
-.menuScr{background:url("../assets/img/menu/menu_bg_portrait.png") center top/cover no-repeat,linear-gradient(180deg,var(--navy2) 0%,var(--navy) 50%,var(--deep) 100%);min-height:calc(100vh - 24px)}
+.menuScr{background:url("../assets/img/menu/menu_bg_portrait.webp") center top/cover no-repeat,linear-gradient(180deg,var(--navy2) 0%,var(--navy) 50%,var(--deep) 100%);min-height:calc(100vh - 24px)}
 .menuInner{max-width:480px;margin:0 auto;padding:28px 16px 36px;display:flex;flex-direction:column;align-items:center}
 .menuLogo{width:clamp(110px,34vw,160px);height:auto;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35))}
 .menuTitle{margin:12px 0 0;font-family:var(--fH);font-weight:400;font-size:clamp(34px,10vw,46px);line-height:1.05;letter-spacing:.5px;text-align:center;text-shadow:0 4px 0 rgba(0,0,0,.4)}

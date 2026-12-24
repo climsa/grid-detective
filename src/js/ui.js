@@ -4,7 +4,7 @@
    Ikon UI memakai PNG seragam di src/assets/img/ui/ (256×256, gaya outline gelap + isi pastel).
    Ukuran diatur CSS (.ico, .hex .ico, .sq .ico, .rnd .ico). Tabel nama file & fungsi ada di README. */
 const ICON_DIR='src/assets/img/ui/';
-const ico=(name,cls='ico')=>`<img class="${cls}" src="${ICON_DIR}${name}.png" alt="" aria-hidden="true" draggable="false">`;
+const ico=(name,cls='ico')=>`<img class="${cls}" src="${ICON_DIR}${name}.webp" alt="" aria-hidden="true" draggable="false">`;
 const IC={
   back:ico('kembali'), gear:ico('pengaturan'), undo:ico('undo'), redo:ico('redo'),
   eraser:ico('penghapus'), reset:ico('reset'), check:ico('selidiki'), x:ico('tanda-x'),
@@ -19,10 +19,10 @@ document.querySelectorAll('.hex.back').forEach(b=>b.innerHTML=IC.back);
 
 /* ======================= STATE & UI ======================= */
 const $=id=>document.getElementById(id);
-/* Portrait karakter: src/assets/img/char/char_<id>.png (256×256, latar transparan).
+/* Portrait karakter: src/assets/img/char/char_<id>.webp (256×256, latar transparan).
    Lingkaran berwarna (p.color) ada di belakangnya. Tanpa file, emoji avatar lama dipakai:
    onload menandai induk (.has-por) agar emoji disembunyikan, onerror membuang <img>. */
-const portrait=p=>`<span class="emo">${p.avatar}</span><img class="por" src="src/assets/img/char/char_${p.id}.png" alt="" draggable="false" onload="this.parentNode.classList.add('has-por')" onerror="this.remove()">`;
+const portrait=p=>`<span class="emo">${p.avatar}</span><img class="por" src="src/assets/img/char/char_${p.id}.webp" alt="" draggable="false" onload="this.parentNode.classList.add('has-por')" onerror="this.remove()">`;
 const store={get(k,d){try{const v=localStorage.getItem('dgrid:'+k);return v?JSON.parse(v):d;}catch(e){return d;}},
              set(k,v){try{localStorage.setItem('dgrid:'+k,JSON.stringify(v));}catch(e){}}};
 /* Progres disimpan di 'dgrid:progress' dengan versi: {v:1, cases:{<id kasus>:{solved,best,score}}, last:<id kasus terakhir dimainkan>}.
@@ -147,7 +147,7 @@ function renderBoard(){
     el.style.setProperty('--sx',w>h?1+(w/h-1)*.75:1);el.style.setProperty('--sy',h>w?1+(h/w-1)*.75:1);
     if(k.rug){el.className='obj rug';el.style.setProperty('--rug',o.color||'#b5523b');}
     else el.className='obj '+(k.walkable?'seat':'solid');
-    // sprite: src/assets/img/obj/obj_<kind>.png, mengisi seluruh area w×h benda.
+    // sprite: src/assets/img/obj/obj_<kind>.webp, mengisi seluruh area w×h benda.
     // Tanpa sprite: karpet/tikar kembali digambar CSS (warna o.color), benda lain kembali ke emoji.
     const img=new Image();
     img.className='spr';img.alt='';img.draggable=false;
@@ -157,7 +157,7 @@ function renderBoard(){
       else el.insertAdjacentHTML('beforeend',`<span class="em">${k.emoji||''}</span>`);
     };
     if(k.rug)el.classList.add('spr-on');
-    img.src=`src/assets/img/obj/obj_${o.kind}.png`;
+    img.src=`src/assets/img/obj/obj_${o.kind}.webp`;
     el.appendChild(img);
     el.dataset.obj=i;bd.appendChild(el);
   });
@@ -431,8 +431,8 @@ function syncSettingsUI(){
   const vm=$('vol-music'),vs=$('vol-sfx');
   vm.value=SET.musicVol;vs.value=SET.sfxVol;vm.disabled=!SET.musicOn;vs.disabled=!SET.sfxOn;
   $('val-music').textContent=SET.musicVol+'%';$('val-sfx').textContent=SET.sfxVol+'%';
-  $('icoMusic').src=ICON_DIR+(SET.musicOn?'suara-on.png':'suara-off.png');
-  $('icoSfx').src=ICON_DIR+(SET.sfxOn?'suara-on.png':'suara-off.png');
+  $('icoMusic').src=ICON_DIR+(SET.musicOn?'suara-on.webp':'suara-off.webp');
+  $('icoSfx').src=ICON_DIR+(SET.sfxOn?'suara-on.webp':'suara-off.webp');
 }
 function setSetting(k,v){
   SET[k]=v;store.set('settings',SET);applySettings();
