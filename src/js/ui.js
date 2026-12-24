@@ -72,7 +72,7 @@ function startLevel(idx,seed){
   S={idx,lv,b,sol,code,pos:{},marks:new Set(),notes:{},sel:null,focus:null,mode:'place',undo:[],redo:[],
      hints:0,score:BASE_SCORE,wrong:0,t0:null,done:false,phase:1};
   $('caseName').firstChild.textContent=lv.title;
-  $('caseSub').textContent='Kasus '+(idx+1)+(code?' · Kode '+code:' · '+lv.location);
+  $('caseSub').textContent=caseLabel(idx)+(code?' · Kode '+code:' · '+lv.location);
   document.documentElement.style.setProperty('--cell',cellSize(b.C)+'px');
   $('frame').classList.toggle('noAxis',!SET.axis);
   setMode('place');renderAll();
@@ -368,7 +368,7 @@ function hint(){ // petunjuk bertahap per karakter, dari umum ke kotak pasti (lo
 /* ---------- modals ---------- */
 function showIntro(){
   const {lv}=S;
-  openModal(`<div class="det"><div class="f">${IC.detective}</div><div><h2 style="margin:0">${lv.title}</h2><span style="color:#b9b3ff;font-weight:600;font-size:13px">Kasus ${S.idx+1} · ${lv.location}</span></div></div>
+  openModal(`<div class="det"><div class="f">${IC.detective}</div><div><h2 style="margin:0">${lv.title}</h2><span style="color:#b9b3ff;font-weight:600;font-size:13px">${caseLabel(S.idx)} · ${lv.location}</span></div></div>
     <p>${lv.intro}</p>
     ${lv.story?`<div class="story"><p><b>Latar:</b> ${lv.story.latar}</p><p><b>Motif:</b> ${lv.story.motif}</p></div>`:''}
     <p style="font-size:14px">${lv.people.length-1} tersangka · ${Object.keys(lv.roomInfo).length} ruangan · denah ${lv.rooms.length}×${lv.rooms[0].length}</p>
@@ -393,7 +393,7 @@ function helpHTML(){return `<ul>
       <li>${IC.pencil} <b>Pensil (simulasi)</b>: pilih karakter, lalu ketuk beberapa kotak sebagai kandidat posisinya. Catatan kecil ini tidak dihitung saat diperiksa. Ketuk lagi untuk menghapus. Saat orang ditempatkan sungguhan, catatannya hilang otomatis.</li>
       <li>${IC.x} <b>Tanda X</b>: tandai kotak yang kamu yakini kosong.</li>
       <li>Penghapus: ketuk orang/tanda X untuk menghapusnya.</li>
-      <li>${IC.lens} Bantuan bertahap (maks. ${MAX_HINTS}): arah umum dulu, lalu makin jelas sampai kotak pasti; tiap tingkat mengurangi skor. ${IC.check} Selidiki mengurangi skor jika salah.</li>
+      <li>${IC.lens} Bantuan bertahap (maks. ${MAX_HINTS} ketukan): petunjuk arah dulu (−${PEN.hint[1]} skor tiap ketukan), lalu makin jelas sampai kotak pasti (−${PEN.hint[2]}). Membatalkan (undo) tidak mengembalikan Bantuan yang sudah dipakai maupun skornya. ${IC.check} Selidiki mengurangi ${PEN.check} skor jika belum tepat; menuduh orang yang salah mengurangi ${PEN.accuse}.</li>
       <li>Ketuk benda untuk melihat namanya.</li></ul>
     `;}
 function showHelp(fromIntro){
@@ -441,6 +441,9 @@ const CASE_COUNT=40; // Pilih Kasus & Mulai memakai 40 kasus utama (kasus 9x9 ti
 const SCREENS={menu:'scrMenu',levels:'scrLevels',special:'scrSpecial',settings:'scrSettings',help:'scrHelp',about:'scrAbout',game:'scrGame'};
 const MAIN_IDX=LEVELS.map((_,i)=>i).filter(i=>!(LEVELS[i].rooms.length===9&&LEVELS[i].rooms[0].length===9)).slice(0,CASE_COUNT);
 const SPECIAL_IDX=LEVELS.map((_,i)=>i).filter(i=>LEVELS[i].rooms.length===9&&LEVELS[i].rooms[0].length===9);
+/* Nomor kasus mengikuti urutan daftar (MAIN_IDX), bukan indeks LEVELS (A-12); Mode Khusus punya label sendiri (K1, Khusus 1). */
+const caseNo=i=>{const k=MAIN_IDX.indexOf(i);return k>=0?String(k+1):'K'+(SPECIAL_IDX.indexOf(i)+1);};
+const caseLabel=i=>{const k=MAIN_IDX.indexOf(i);return k>=0?'Kasus '+(k+1):'Khusus '+(SPECIAL_IDX.indexOf(i)+1);};
 let gameOrigin='menu'; // layar tempat permainan dibuka; tombol kembali di permainan kembali ke sana
 const isOpenCase=i=>SET.random||!!validLevels[i]; // kasus dengan clue tetap yang cacat dikunci
 const isSolved=(i,prog)=>!!(prog[LEVELS[i].id]&&prog[LEVELS[i].id].solved);
@@ -458,7 +461,7 @@ function caseCard(i,kind){
   const lv=LEVELS[i],pr=loadProg().cases[lv.id]||{};
   const label={locked:'Terkunci',open:'Terbuka',done:'Selesai',avail:'Tersedia'}[kind];
   const score=kind==='done'&&pr.score?`<small>${pr.score.toLocaleString('id-ID')}</small>`:'';
-  return `<button class="lv ${kind}" data-i="${i}"${kind==='locked'?' disabled':''}><div class="n">${i+1}</div><div class="t"><b>${lv.title}</b><span>${lv.location}</span><span>${lv.rooms.length}×${lv.rooms[0].length} · ${lv.people.length} orang</span></div><div class="st">${label}${score}</div></button>`;
+  return `<button class="lv ${kind}" data-i="${i}"${kind==='locked'?' disabled':''}><div class="n">${caseNo(i)}</div><div class="t"><b>${lv.title}</b><span>${lv.location}</span><span>${lv.rooms.length}×${lv.rooms[0].length} · ${lv.people.length} orang</span></div><div class="st">${label}${score}</div></button>`;
 }
 function bindCards(el,from){el.querySelectorAll('.lv:not([disabled])').forEach(bt=>bt.onclick=()=>playCase(+bt.dataset.i,from));}
 function renderLevels(){

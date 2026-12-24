@@ -121,7 +121,8 @@ svg{display:block}
 .pc{flex:0 0 calc((100% - 24px)/4);min-width:0;scroll-snap-align:start;background:#dcd9ec;border-radius:8px;padding:10px 4px 8px;position:relative;
   box-shadow:0 4px 0 #9f9bbd;transition:transform .15s,background .15s;color:#2b2950}
 .pc .av{position:relative;overflow:hidden;width:min(60px,100%);aspect-ratio:1/1;margin:0 auto 6px;border-radius:50%;background:var(--c);box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
-.pc .nm{font-family:var(--fH);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* nama boleh dua baris (A-15: "Pak Da…" di 360px); lebih dari dua baris baru dipotong */
+.pc .nm{font-family:var(--fH);font-size:clamp(11px,3.2vw,15px);line-height:1.1;overflow:hidden;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .pc .ok{position:absolute;top:0;right:0;width:26px;height:26px;background:#fff;color:#3fae59;border-radius:0 8px 0 8px;display:none;place-items:center;font-size:15px;font-weight:700}
 .pc.placed .ok{display:grid}
 .pc.placed .av{opacity:.75}
