@@ -15,7 +15,7 @@ Tujuan proyek (draf dari isi repo, untuk ditinjau owner):
 - **Adil dan bisa dipecahkan:** setiap kasus, termasuk susunan acak, harus punya tepat 1 solusi yang dicek solver, tanpa perlu menebak.
 - **Mudah diakses:** jalan langsung dari `index.html` (juga `file://`), tanpa server, build, atau akun. Tampilan portrait yang nyaman di HP maupun desktop.
 - **Bercerita:** puzzle ala sudoku dibungkus misteri dengan latar dan karakter lokal Indonesia.
-- **Progresif:** 40 kasus dengan denah makin besar (6×6 sampai 8×8) ditambah Mode Khusus 9×9.
+- **Progresif:** 40 kasus (6×6 sampai 8×8) dengan tingkat Mudah, Sedang, dan Sulit yang cenderung naik, ditambah Mode Khusus 9×9.
 - **Mudah ditambah:** kasus baru cukup berupa data di `src/data/levels.js`.
 
 Bukan tujuan saat ini: backend, akun pemain, atau proses build. Perubahan yang tidak menunjang tujuan di atas perlu dibahas dulu dengan owner.
@@ -110,6 +110,8 @@ Layar dikendalikan di `src/js/ui.js` (`go()`); tiap layar adalah `<section class
 
 **Pengaturan** (tombol Pengaturan di Menu Utama, atau ikon roda gigi di dalam kasus) adalah halaman sendiri, bukan modal; tombol kembali membawa ke layar asalnya. Isinya: musik on/off + volume dan efek on/off + volume (kartu Audio disembunyikan sampai ada aset suara yang didaftarkan di `src/js/audio.js`), posisi acak, sorot baris/kolom ganda, coret keterangan terpenuhi, nomor baris & kolom, ukuran teks, dan reset progres (dengan konfirmasi). Semua disimpan di localStorage `dgrid:settings` dan langsung berlaku. Progres kasus ada di `dgrid:progress` dengan format berversi: `{v:1, cases:{<id kasus>:{solved,best,score}}, last:<id kasus terakhir dimainkan>}`. Setelah reload, kasus selesai, skor, waktu terbaik, dan kasus terakhir kembali; **Mulai** melanjutkan kasus terakhir bila belum selesai. Format lama (tanpa `v`) dimigrasi otomatis. Jika localStorage tidak tersedia, datanya rusak, atau versinya tidak dikenal, game mulai dari awal tanpa error. Jika format berubah, naikkan `PROG_V` di `src/js/ui.js` dan tambahkan migrasi di `loadProg()`.
 
+**Tingkat kesulitan.** Pilih Kasus menampilkan Mudah / Sedang / Sulit per kasus. Tingkat diukur `src/js/difficulty.js` dengan meniru langkah berpikir pemain (rinciannya di kepala berkas itu); ukuran denah tidak ikut dihitung. Di mode acak, kode baru dipilih sampai tingkatnya sama dengan target kasus di `src/data/tiers.js`; bila pencarian melewati 250 ms, dipakai kode cadangan yang sudah pasti cocok. Kode dari teman atau tautan dipakai apa adanya, dan intro kasus menampilkan tingkat susunan yang sebenarnya. Generator tidak berubah, jadi kode lama tetap menghasilkan susunan yang sama. Tingkat ini perkiraan, belum dicocokkan dengan waktu main pemain sungguhan.
+
 **Melanjutkan permainan.** Permainan yang belum selesai disimpan otomatis setelah tiap langkah, satu per kasus, di localStorage `dgrid:games` (terpisah dari `dgrid:progress`): kode kasus, posisi, tanda X, catatan pensil, bantuan, skor, dan waktu. Saat kasus dibuka lagi, pemain memilih **Lanjutkan** atau **Mulai baru**; simpanan lama baru tertimpa setelah langkah pertama di permainan baru. Riwayat undo tidak ikut disimpan. Simpanan dihapus saat kasus selesai atau progres direset, dan diabaikan bila rusak atau bila denah/clue kasusnya sudah berubah. Waktu hanya berjalan selama layar permainan terlihat: berhenti di Pengaturan, di menu, dan saat tab atau aplikasi di latar belakang.
 
 ## Struktur
@@ -119,8 +121,10 @@ index.html              shell: markup + link CSS + urutan script (file yang dibu
 src/css/style.css       seluruh gaya (variabel warna di :root)
 src/data/floors.js      FLOORS: jenis lantai (pola CSS) per ruangan
 src/data/levels.js      LEVELS: data kasus (denah, benda, orang, clue tetap)
+src/data/tiers.js       TIERS: tingkat target + kode cadangan per kasus (dibuat tools/make-tiers.js)
 src/js/engine.js        aturan clue, papan, dan solver
 src/js/generator.js     generator kasus acak (deterministik per seed)
+src/js/difficulty.js    mengukur tingkat kesulitan satu susunan (Mudah/Sedang/Sulit)
 src/js/audio.js         pengaturan audio (volume/on-off); belum ada aset audio
 src/js/router.js        alamat hash layar/kasus (parseHash, hashFor, chainFor); dipakai ui.js untuk riwayat browser
 src/js/savegame.js      bentuk data & pemeriksaan permainan tersimpan (fungsi murni)
@@ -134,7 +138,7 @@ tools/gen2.js           generator clue offline untuk layout di tools/new_levels.
 tools/new_levels.js     layout kasus 2–5 (sumber awal)
 ```
 
-Urutan `<script>` di `index.html` penting: `floors.js` → `levels.js` → `engine.js` → `generator.js` → `audio.js` → `router.js` → `savegame.js` → `ui.js` → `a11y.js`. Semua berbagi scope global (tanpa modul), jadi nama fungsi/variabel harus unik lintas file.
+Urutan `<script>` di `index.html` penting: `floors.js` → `levels.js` → `tiers.js` → `engine.js` → `generator.js` → `difficulty.js` → `audio.js` → `router.js` → `savegame.js` → `ui.js` → `a11y.js`. Semua berbagi scope global (tanpa modul), jadi nama fungsi/variabel harus unik lintas file.
 
 ## Menambah kasus
 
@@ -146,7 +150,8 @@ Kasus adalah data biasa di `src/data/levels.js`; tidak ada build. Contoh lengkap
 2. **Validasi**: `node tools/validate-cases.js --file tools/contoh/kasus-saya.js`. Ulangi sampai tertulis `Kasus valid.` Perintah ini memakai solver game yang sama dengan `npm test`, jadi hasilnya sama dengan yang nanti dicek CI.
 3. **Pindahkan objek kasus** ke akhir array `LEVELS` di `src/data/levels.js` (beri koma di antara objek).
 4. **Daftar utama dibatasi 40 kasus** (`CASE_COUNT` di `src/js/ui.js`). Kasus utama ke-41 dan seterusnya tidak tampil di Pilih Kasus sampai angka itu dinaikkan. Naikkan juga `MAIN_COUNT` di `tools/validate-cases.js`, lalu perbarui tabel di bagian "Kasus" dan komentar di `index.html`. Kasus 9×9 tidak masuk daftar utama; kasus itu tampil di Mode Khusus.
-5. **Jalankan `npm test`** (semua kasus) lalu buka `index.html` dan mainkan kasusnya. Nomor di kartu kasus mengikuti urutan di array `LEVELS` (termasuk kasus 9×9), bukan hanya kasus utama.
+5. **Jalankan `node tools/make-tiers.js`** agar kasus baru mendapat tingkat kesulitan. Untuk memilih tingkat sendiri, ubah angka `level` di `src/data/tiers.js` lalu jalankan lagi.
+6. **Jalankan `npm test`** (semua kasus) lalu buka `index.html` dan mainkan kasusnya. Nomor di kartu kasus mengikuti urutan di array `LEVELS` (termasuk kasus 9×9), bukan hanya kasus utama.
 
 Untuk memeriksa satu kasus yang sudah ada di `levels.js`: `node tools/validate-cases.js --id <id-kasus>`.
 
@@ -267,6 +272,8 @@ Perilaku: Back dari kasus kembali ke daftar kasus (atau Mode Khusus, atau menu b
 **Uji pemain baru:** `node tools/check-pemain-baru.js` (butuh Chrome) menguji sambutan, kasus latihan sampai selesai, dan bahwa pemain lama tidak melihat sambutan.
 
 **Uji alibi dan rahasia:** `node tools/check-cerita.js` (butuh Chrome) menuduh semua tersangka di semua kasus dan memeriksa teks yang tampil.
+
+**Uji tingkat kesulitan:** `tools/check-difficulty.js` (bagian dari `npm test`) memastikan pengukur sampai ke jawaban yang sama dengan solver dan semua kode cadangan cocok. `node tools/check-tingkat.js` (butuh Chrome) menguji label dan pemilihan kode di browser.
 
 ## Catatan
 

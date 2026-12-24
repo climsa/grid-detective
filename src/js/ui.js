@@ -75,6 +75,23 @@ function applyBoardSize(){
   if(!z){bw.scrollLeft=0;bw.scrollTop=0;}
 }
 const newSeed=()=>100000+Math.floor(Math.random()*900000);
+/* Susunan acak baru dengan tingkat sesuai target kasus (tiers.js): coba kode acak sampai cocok; bila lewat PICK_MS (perangkat lambat),
+   pakai kode cadangan yang tingkatnya sudah pasti. Kode yang diketik pemain atau dari tautan tidak lewat sini. */
+const PICK_MS=250;
+const caseTier=idx=>TIERS[LEVELS[idx].id];
+function pickCase(idx){
+  const lv=LEVELS[idx],t=caseTier(idx),end=Date.now()+PICK_MS;
+  let code,g;
+  do{
+    code=newSeed();g=generateCase(lv,code);
+    if(!t||(g&&measure(Object.assign({},lv,{people:g.people})).level===t.level))return {code,g};
+  }while(Date.now()<end);
+  code=t.codes[Math.floor(Math.random()*t.codes.length)];
+  return {code,g:generateCase(lv,code)};
+}
+/* tingkat di daftar kasus: target bila acak, hasil ukur bila clue tetap */
+const caseLevel=idx=>SET.random&&caseTier(idx)?caseTier(idx).level:measure(LEVELS[idx]).level;
+const tierTag=n=>`<b class="tier t${n}">${DIFF_NAME[n]}</b>`;
 /* Permainan yang sedang berjalan (bentuk data & pemeriksaan: savegame.js). Disimpan setelah tiap langkah, dan saat halaman disembunyikan. */
 const loadGames=()=>readGames(store.get('games',null));
 function saveGame(){ // hanya bila sudah dimulai, belum selesai, dan pemain sudah melakukan sesuatu
@@ -107,8 +124,8 @@ function startLevel(idx,seed,fresh){
   let lv=LEVELS[idx],sol=validLevels[idx],code=null,fellBack=false;
   if(use)seed=use.code;
   if(use?use.code!==null:((SET.random&&!lv.practice)||seed)){ // susunan acak (juga bila kode kasus datang dari tautan #/kasus/<id>/<kode>): orang & denah sama, posisi + clue baru (jawaban tetap tunggal)
-    code=seed||newSeed();
-    const g=generateCase(lv,code);
+    const got=seed?{code:seed,g:generateCase(lv,seed)}:pickCase(idx),g=got.g;
+    code=got.code;
     if(g){lv=Object.assign({},lv,{people:g.people});sol=g.sol;}else{code=null;fellBack=true;}
   }
   const b=buildBoard(lv);
@@ -478,7 +495,7 @@ function showIntro(){
   openModal(`<div class="det"><div class="f">${IC.detective}</div><div><h2 style="margin:0">${lv.title}</h2><span style="color:#b9b3ff;font-weight:600;font-size:13px">${caseLabel(S.idx)} · ${lv.location}</span></div></div>
     <p>${lv.intro}</p>
     ${lv.story?`<div class="story"><p><b>Latar:</b> ${lv.story.latar}</p><p><b>Motif:</b> ${lv.story.motif}</p></div>`:''}
-    <p style="font-size:14px">${lv.people.length-1} tersangka · ${Object.keys(lv.roomInfo).length} ruangan · denah ${lv.rooms.length}×${lv.rooms[0].length}</p>
+    <p style="font-size:14px">${lv.people.length-1} tersangka · ${Object.keys(lv.roomInfo).length} ruangan · denah ${lv.rooms.length}×${lv.rooms[0].length} · tingkat <b>${DIFF_NAME[measure(lv).level]}</b></p>
     ${S.code?`<div class="codeBox"><div><small>Kode kasus</small><b>${S.code}</b></div><button class="btn" id="rerollBtn">🎲 Acak lagi</button></div>
     <div class="codeIn"><input id="codeInput" inputmode="numeric" maxlength="6" placeholder="Punya kode dari teman?"><button class="btn" id="useCode">Pakai</button></div>`:''}
     ${loadGames()[lv.id]?'<p class="note" id="replaceNote">Permainan tersimpan untuk kasus ini diganti begitu kamu membuat langkah pertama.</p>':''}
@@ -614,7 +631,7 @@ function caseCard(i,kind){
   const lv=LEVELS[i],pr=loadProg().cases[lv.id]||{};
   const label={locked:'Terkunci',open:'Terbuka',done:'Selesai',avail:'Tersedia'}[kind];
   const score=kind==='done'&&pr.score?`<small>${pr.score.toLocaleString('id-ID')}</small>`:'';
-  return `<button class="lv ${kind}" data-i="${i}"${kind==='locked'?' disabled':''}><div class="n">${caseNo(i)}</div><div class="t"><b>${lv.title}</b><span>${lv.location}</span><span>${lv.rooms.length}×${lv.rooms[0].length} · ${lv.people.length} orang</span></div><div class="st">${label}${score}</div></button>`;
+  return `<button class="lv ${kind}" data-i="${i}"${kind==='locked'?' disabled':''}><div class="n">${caseNo(i)}</div><div class="t"><b>${lv.title}</b><span>${lv.location}</span><span>${lv.rooms.length}×${lv.rooms[0].length} · ${lv.people.length} orang</span>${kind==='locked'?'':tierTag(caseLevel(i))}</div><div class="st">${label}${score}</div></button>`;
 }
 function bindCards(el,from){el.querySelectorAll('.lv:not([disabled])').forEach(bt=>bt.onclick=()=>playCase(+bt.dataset.i,from));}
 function renderLevels(){

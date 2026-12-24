@@ -323,3 +323,7 @@ html.ts-xl .sheet h2{font-size:34px}html.ts-xl .sheet p{font-size:19px}
 .helpPractice{display:block;width:100%;margin:12px 0}
 html.ts-l .coach{font-size:18px}html.ts-l .coach b{font-size:15px}
 html.ts-xl .coach{font-size:20px}html.ts-xl .coach b{font-size:17px}
+/* tingkat kesulitan di kartu kasus */
+.lv .t .tier{display:inline-block;margin-top:4px;padding:2px 9px;border-radius:999px;background:#fff;font-family:var(--fB);font-size:12px;font-weight:700}
+.lv .tier.t1{color:#1f6b33}.lv .tier.t2{color:#7a4a00}.lv .tier.t3{color:#a3202c}
+html.ts-l .lv .t .tier{font-size:14px}html.ts-xl .lv .t .tier{font-size:16px}
