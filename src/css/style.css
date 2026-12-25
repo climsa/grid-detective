@@ -277,7 +277,11 @@ svg{display:block}
 .seg button{min-height:44px;padding:6px 4px;border-radius:10px;background:#dcd9ec;color:#2b2950;font-family:var(--fH);font-size:15px;line-height:1.1;box-shadow:0 3px 0 #9f9bbd;overflow-wrap:anywhere}
 .seg button.on{background:linear-gradient(#8ee59a,#3fae59);color:#072b13;box-shadow:0 3px 0 #22743a}
 .sp-note{font-size:13px;line-height:1.45;color:#e7e4ff;margin:4px 0 12px}
+.sp-status{margin:12px 0 4px;color:#b9b3ff}
 #setPage .btn{width:100%;min-height:48px}
+.backupText{display:block;width:100%;box-sizing:border-box;height:96px;resize:none;border-radius:12px;border:2px solid #5a54c8;background:#1d1a4e;color:#fff;font:500 16px/1.4 var(--fB);padding:10px 12px;margin:10px 0 0;overflow-wrap:anywhere}
+.backupText::placeholder{color:#b9b3ff;opacity:1}
+.sheet .backupErr{color:#ffb3b3;font-weight:600}
 .btn.danger{background:linear-gradient(#cf4040,#a82727);color:#fff;box-shadow:0 4px 0 #6e1818;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 
 /* ukuran teks (html.ts-l / html.ts-xl) */

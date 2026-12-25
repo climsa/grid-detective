@@ -570,6 +570,73 @@ function resetProgress(){
   $('mClose').onclick=closeModal;
   $('yes').onclick=()=>{S=null;saveProg(emptyProg());store.set('games',{v:GAME_V,games:{}});closeModal();toast('Progres sudah direset');};
 }
+/* ---------- cadangan progres (bentuk data & aturan gabung: backup.js) ---------- */
+const BACKUP_ERR={bukan:'Ini bukan cadangan Detektif Grid, atau isinya tidak lengkap.',versi:'Cadangan ini dibuat oleh versi game yang berbeda. Muat ulang game ini, lalu coba lagi.',besar:'Berkas ini terlalu besar untuk cadangan Detektif Grid.'};
+const canShareFile=f=>matchMedia('(pointer:coarse)').matches&&!!navigator.canShare&&navigator.canShare({files:[f]});
+async function saveBackupFile(text){
+  const d=new Date(),name=`detektif-grid-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  const f=new File([text],name,{type:'application/json'});
+  if(canShareFile(f)){ // iPhone: unduhan biasa tidak selalu jalan dari aplikasi di layar utama
+    try{await navigator.share({files:[f]});return;}catch(e){if(e.name==='AbortError')return;}
+  }
+  const a=document.createElement('a'),url=URL.createObjectURL(f);
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  toast('Cadangan disimpan: '+name,3500);
+}
+function showExport(){
+  const text=JSON.stringify(packBackup(loadProg(),{v:GAME_V,games:loadGames()}));
+  openModal(`<h2>Simpan cadangan</h2><p>Berisi kasus yang selesai, skor, waktu, dan permainan yang belum selesai. Simpan berkasnya, atau salin teksnya lalu kirim ke diri sendiri.</p>
+    <textarea class="backupText" id="buText" readonly aria-label="Teks cadangan"></textarea>
+    <div class="row"><button class="btn" id="buCopy">Salin teks</button><button class="btn pri" id="buFile">Simpan berkas</button></div>
+    <div class="row"><button class="btn" id="mClose">Tutup</button></div>`);
+  $('buText').value=text;$('mClose').onclick=closeModal;
+  $('buFile').onclick=()=>saveBackupFile(text);
+  $('buCopy').onclick=async()=>{
+    try{await navigator.clipboard.writeText(text);toast('Teks cadangan disalin');}
+    catch(e){$('buText').focus();$('buText').select();toast('Teks sudah dipilih. Salin secara manual.',3500);}
+  };
+}
+/* Permainan dari cadangan sah bila cocok dengan kasus di versi game ini (pemeriksaan yang sama dengan startLevel). */
+function savedGameOk(id,g){
+  if(!savedCodeOk(g))return false;
+  let lv=LEVELS.find(l=>l.id===id);
+  if(g.code!==null){const c=generateCase(lv,g.code);if(!c)return false;lv=Object.assign({},lv,{people:c.people});}
+  return !!unpackGame(g,lv,buildBoard(lv),{hints:MAX_HINTS,score:Math.max(...BASE_SCORE)});
+}
+function importBackup(text){ // -> null bila berhasil, atau pesan kesalahan
+  const r=readBackup(text,PROG_V,GAME_V);if(r.error)return BACKUP_ERR[r.error];
+  const ids=LEVELS.filter(l=>!l.practice).map(l=>l.id);
+  const m=mergeBackup({progress:loadProg(),games:loadGames()},r.data,ids,{score:Math.max(...BASE_SCORE),time:1e7},savedGameOk);
+  saveProg(m.progress);store.set('games',{v:GAME_V,games:m.games});
+  if(JSON.stringify(loadProg())!==JSON.stringify(m.progress))return 'Progres tidak bisa disimpan. Penyimpanan browser penuh atau diblokir.';
+  setWelcomed();
+  if(S&&m.sum.games.includes(S.lv.id))S=null; // kasus yang sedang terbuka (belum ada langkah) dimuat ulang dari cadangan
+  const s=m.sum,L=[];
+  if(s.cases)L.push(`${s.cases} kasus diperbarui.`);
+  if(s.games.length)L.push(`${s.games.length} permainan yang belum selesai ditambahkan.`);
+  if(!L.length)L.push('Semua isi cadangan sudah ada di perangkat ini.');
+  if(s.kept)L.push(`${s.kept} permainan yang sedang berjalan di perangkat ini dipertahankan.`);
+  openModal(`<h2>Cadangan dipulihkan</h2><p id="buDone">${L.join(' ')}</p><div class="row"><button class="btn pri" id="mClose">Selesai</button></div>`);
+  $('mClose').onclick=closeModal;$('mClose').focus();
+  return null;
+}
+function showImport(){
+  openModal(`<h2>Pulihkan cadangan</h2><p>Pilih berkas cadangan, atau tempel teksnya di bawah. Hasil terbaik dari keduanya yang dipakai.</p>
+    <div class="row"><button class="btn" id="buPick">Pilih berkas</button></div><input type="file" id="buInput" hidden>
+    <textarea class="backupText" id="buText" aria-label="Tempel teks cadangan" placeholder="Tempel teks cadangan di sini" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <p class="backupErr" id="buErr" role="alert"></p>
+    <div class="row"><button class="btn" id="mClose">Batal</button><button class="btn pri" id="buApply">Pulihkan</button></div>`);
+  const run=t=>{const e=importBackup(t);if(e)$('buErr').textContent=e;};
+  $('mClose').onclick=closeModal;
+  $('buPick').onclick=()=>$('buInput').click();
+  $('buInput').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    if(f.size>BACKUP_MAX*2){$('buErr').textContent=BACKUP_ERR.besar;return;}
+    let t;try{t=await f.text();}catch(err){t=null;}
+    if($('buErr'))run(t);
+  };
+  $('buApply').onclick=()=>{const t=$('buText').value;if(t.trim())run(t);else $('buErr').textContent='Tempel teks cadangan dulu, atau pilih berkasnya.';};
+}
 
 /* ---------- navigasi layar: menu, Pilih Kasus, Mode Khusus, Pengaturan, Cara Main, Tentang, permainan ---------- */
 const CASE_COUNT=40; // Pilih Kasus & Mulai memakai 40 kasus utama (kasus 9x9 tidak masuk daftar utama)
@@ -693,6 +760,7 @@ $('setBtn').onclick=()=>openSettings('game');
 $('backBtn').onclick=()=>goBack(originHash());
 $('setBack').onclick=()=>goBack(setFrom==='game'&&S?gameHash():'#/');
 $('resetProgBtn').onclick=resetProgress;
+$('exportBtn').onclick=showExport;$('importBtn').onclick=showImport;
 document.querySelectorAll('#setPage .sw').forEach(sw=>sw.onclick=()=>setSetting(sw.dataset.k,!SET[sw.dataset.k]));
 document.querySelectorAll('#setPage input[type=range]').forEach(r=>r.oninput=()=>setSetting(r.dataset.k,clampVol(r.value)));
 document.querySelectorAll('#setPage [data-ts]').forEach(b=>b.onclick=()=>setSetting('textSize',b.dataset.ts));

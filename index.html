@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Detektif Grid: Misteri Vila</title>
+<meta name="theme-color" content="#211d5c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Detektif Grid">
+<link rel="icon" type="image/png" href="src/assets/img/app/icon-192.png">
+<link rel="apple-touch-icon" href="src/assets/img/app/icon-apple-180.png">
 <link rel="stylesheet" href="src/css/style.css">
 </head>
 <body>
@@ -64,6 +70,19 @@
     <div class="sp-row"><span class="sp-lbl">Posisi acak setiap main<small>Berlaku saat kasus berikutnya dimulai.</small></span><button class="sw" id="sw-random" data-k="random" role="switch" aria-label="Posisi acak setiap main"></button></div>
     <div class="sp-row"><span class="sp-lbl">Sorot baris/kolom ganda</span><button class="sw" id="sw-conflict" data-k="conflict" role="switch" aria-label="Sorot baris atau kolom ganda"></button></div>
     <div class="sp-row"><span class="sp-lbl">Coret keterangan yang terpenuhi</span><button class="sw" id="sw-strike" data-k="strike" role="switch" aria-label="Coret keterangan yang terpenuhi"></button></div>
+  </div>
+
+  <div class="sp-card" id="appCard" hidden><!-- diisi pwa.js; tetap tersembunyi di file:// -->
+    <h3>Aplikasi</h3>
+    <p class="sp-note" id="installNote"></p>
+    <button class="btn pri" id="installBtn" hidden>Pasang game</button>
+    <p class="sp-note sp-status" id="offlineNote" role="status">Menyiapkan main tanpa internet…</p>
+  </div>
+
+  <div class="sp-card">
+    <h3>Cadangan progres</h3>
+    <p class="sp-note">Progres hanya tersimpan di perangkat ini. Simpan cadangan untuk berjaga-jaga atau untuk pindah ke HP lain. Memulihkan cadangan tidak menghapus progres yang sudah ada.</p>
+    <div class="row"><button class="btn" id="exportBtn">Simpan</button><button class="btn" id="importBtn">Pulihkan</button></div>
   </div>
 
   <div class="sp-card">
@@ -148,7 +167,9 @@
 <script src="src/js/audio.js"></script>
 <script src="src/js/router.js"></script>
 <script src="src/js/savegame.js"></script>
+<script src="src/js/backup.js"></script>
 <script src="src/js/ui.js"></script>
 <script src="src/js/a11y.js"></script>
+<script src="src/js/pwa.js"></script>
 </body>
 </html>
