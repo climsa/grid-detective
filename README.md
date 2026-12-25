@@ -116,10 +116,18 @@ Layar dikendalikan di `src/js/ui.js` (`go()`); tiap layar adalah `<section class
 
 **Melanjutkan permainan.** Permainan yang belum selesai disimpan otomatis setelah tiap langkah, satu per kasus, di localStorage `dgrid:games` (terpisah dari `dgrid:progress`): kode kasus, posisi, tanda X, catatan pensil, bantuan, skor, dan waktu. Saat kasus dibuka lagi, pemain memilih **Lanjutkan** atau **Mulai baru**; simpanan lama baru tertimpa setelah langkah pertama di permainan baru. Riwayat undo tidak ikut disimpan. Simpanan dihapus saat kasus selesai atau progres direset, dan diabaikan bila rusak atau bila denah/clue kasusnya sudah berubah. Waktu hanya berjalan selama layar permainan terlihat: berhenti di Pengaturan, di menu, dan saat tab atau aplikasi di latar belakang.
 
+**Pasang dan main tanpa internet.** Bila dibuka lewat http/https, `src/js/pwa.js` mendaftarkan service worker `sw.js`, yang menyimpan seluruh berkas game (±7 MB, sekali) di perangkat. Kartu **Aplikasi** di Pengaturan menampilkan statusnya dan tombol atau petunjuk memasang ke layar utama (`manifest.webmanifest`, ikon di `src/assets/img/app/`). Versi baru diunduh di latar belakang (hanya berkas yang berubah) dan dipakai saat game dibuka berikutnya. Dari `file://` semua ini tidak aktif dan game tetap jalan seperti biasa.
+
+> **Setiap kali berkas game berubah atau bertambah** (termasuk gambar), jalankan `node tools/make-sw.js` sebelum commit. Tanpa itu `npm test` gagal, karena pemain yang sudah menyimpan game tidak akan menerima perubahannya. Hosting harus menyajikan berkas apa adanya: bila host mengubah isi HTML/JS/CSS (minify, menyisipkan skrip), main tanpa internet tidak aktif, tetapi game online tetap jalan.
+
+**Cadangan progres.** Pengaturan > Cadangan progres: **Simpan** (berkas `.json` atau teks) dan **Pulihkan**. Memulihkan selalu menggabung dan tidak mengurangi: skor tertinggi, waktu tercepat, dan permainan yang sudah ada di perangkat dipertahankan. Aturannya di `src/js/backup.js`. Progres terikat pada alamat web: bila game pindah domain, pemain perlu memindahkannya lewat cadangan ini, dan memasang ulang aplikasinya.
+
 ## Struktur
 
 ```
 index.html              shell: markup + link CSS + urutan script (file yang dibuka)
+sw.js                   service worker: simpan berkas untuk main tanpa internet (daftar dibuat tools/make-sw.js)
+manifest.webmanifest    nama, warna, dan ikon aplikasi saat dipasang
 src/css/style.css       seluruh gaya (variabel warna di :root)
 src/data/floors.js      FLOORS: jenis lantai (pola CSS) per ruangan
 src/data/levels.js      LEVELS: data kasus (denah, benda, orang, clue tetap)
@@ -130,17 +138,21 @@ src/js/difficulty.js    mengukur tingkat kesulitan satu susunan (Mudah/Sedang/Su
 src/js/audio.js         pengaturan audio (volume/on-off); belum ada aset audio
 src/js/router.js        alamat hash layar/kasus (parseHash, hashFor, chainFor); dipakai ui.js untuk riwayat browser
 src/js/savegame.js      bentuk data & pemeriksaan permainan tersimpan (fungsi murni)
+src/js/backup.js        bentuk data & aturan gabung cadangan progres (fungsi murni)
 src/js/ui.js            ikon, state, render, modal, dan wiring kontrol
 src/js/a11y.js          keyboard papan, label pembaca layar, fokus modal (menambah atribut ke DOM buatan ui.js)
 src/assets/             folder aset (img/floor, img/obj, img/char, img/ui, audio/bgm, audio/sfx)
                         img/obj berisi sprite benda (obj_<kind>.webp); kind tanpa sprite memakai emoji
+src/js/pwa.js           daftar service worker, ajakan pasang, dan kartu Aplikasi di Pengaturan
+tools/make-sw.js        memperbarui daftar berkas di sw.js
+tools/make-icons.js     membuat ikon aplikasi dari logo menu
 tools/engine.js         salinan LAMA engine (API beda dari src/js/engine.js); hanya dipakai tools/gen2.js
 tools/contoh/kasus-contoh.js  contoh kasus 5×5 untuk panduan "Menambah kasus" (tidak dimuat game)
 tools/gen2.js           generator clue offline untuk layout di tools/new_levels.js
 tools/new_levels.js     layout kasus 2–5 (sumber awal)
 ```
 
-Urutan `<script>` di `index.html` penting: `floors.js` → `levels.js` → `tiers.js` → `engine.js` → `generator.js` → `difficulty.js` → `audio.js` → `router.js` → `savegame.js` → `ui.js` → `a11y.js`. Semua berbagi scope global (tanpa modul), jadi nama fungsi/variabel harus unik lintas file.
+Urutan `<script>` di `index.html` penting: `floors.js` → `levels.js` → `tiers.js` → `engine.js` → `generator.js` → `difficulty.js` → `audio.js` → `router.js` → `savegame.js` → `backup.js` → `ui.js` → `a11y.js` → `pwa.js`. Semua berbagi scope global (tanpa modul), jadi nama fungsi/variabel harus unik lintas file.
 
 ## Menambah kasus
 
@@ -153,7 +165,7 @@ Kasus adalah data biasa di `src/data/levels.js`; tidak ada build. Contoh lengkap
 3. **Pindahkan objek kasus** ke akhir array `LEVELS` di `src/data/levels.js` (beri koma di antara objek).
 4. **Daftar utama dibatasi 40 kasus** (`CASE_COUNT` di `src/js/ui.js`). Kasus utama ke-41 dan seterusnya tidak tampil di Pilih Kasus sampai angka itu dinaikkan. Naikkan juga `MAIN_COUNT` di `tools/validate-cases.js`, lalu perbarui tabel di bagian "Kasus" dan komentar di `index.html`. Kasus 9×9 tidak masuk daftar utama; kasus itu tampil di Mode Khusus.
 5. **Jalankan `node tools/make-tiers.js`** agar kasus baru mendapat tingkat kesulitan. Untuk memilih tingkat sendiri, ubah angka `level` di `src/data/tiers.js` lalu jalankan lagi.
-6. **Jalankan `npm test`** (semua kasus) lalu buka `index.html` dan mainkan kasusnya. Nomor di kartu kasus mengikuti urutan di array `LEVELS` (termasuk kasus 9×9), bukan hanya kasus utama.
+6. **Jalankan `node tools/make-sw.js`**, lalu **`npm test`** (semua kasus), lalu buka `index.html` dan mainkan kasusnya. Nomor di kartu kasus mengikuti urutan di array `LEVELS` (termasuk kasus 9×9), bukan hanya kasus utama.
 
 Untuk memeriksa satu kasus yang sudah ada di `levels.js`: `node tools/validate-cases.js --id <id-kasus>`.
 
@@ -278,6 +290,10 @@ Perilaku: Back dari kasus kembali ke daftar kasus (atau Mode Khusus, atau menu b
 **Uji tingkat kesulitan:** `tools/check-difficulty.js` (bagian dari `npm test`) memastikan pengukur sampai ke jawaban yang sama dengan solver dan semua kode cadangan cocok. `node tools/check-tingkat.js` (butuh Chrome) menguji label dan pemilihan kode di browser.
 
 **Uji skor dan waktu:** `node tools/check-skor.js` (butuh Chrome) menguji skor awal, rekor per tingkat, dan progres serta permainan tersimpan dari versi lama.
+
+**Uji cadangan progres:** `tools/check-backup.js` (bagian dari `npm test`) menguji aturan gabung dan berkas rusak. `node tools/check-cadangan.js` (butuh Chrome) menguji alurnya di browser.
+
+**Uji main tanpa internet:** `node tools/check-offline.js` (butuh Chrome) menjalankan server lokal, memutus unduhan, mematikan server, membuka semua kasus, dan mencoba pembaruan versi.
 
 ## Catatan
 

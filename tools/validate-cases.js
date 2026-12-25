@@ -148,6 +148,10 @@ if (!wantId && !wantFile) {
   console.log(`Progres: ${progStats.checks} pemeriksaan penyimpanan progres.`);
   const saveStats = require('./check-savegame')(LEVELS, fail);
   console.log(`Permainan tersimpan: ${saveStats.checks} pemeriksaan simpan & lanjut.`);
+  const backupStats = require('./check-backup')(fail);
+  console.log(`Cadangan progres: ${backupStats.checks} pemeriksaan ekspor & impor.`);
+  const swStats = require('./make-sw').check(fail);
+  console.log(`Main offline: ${swStats.files} berkas di daftar sw.js.`);
 }
 
 // Generator acak: susunan dari src/js/generator.js harus punya solusi tunggal (seed tetap). Lihat tools/check-generator.js.
