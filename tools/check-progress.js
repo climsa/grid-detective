@@ -19,6 +19,11 @@ const FIXTURES = {
     raw: { v: 1, cases: { a: { solved: true, best: 12, score: 900 } }, last: 'a' },
     want: { v: 1, cases: { a: { solved: true, best: 12, score: 900 } }, last: 'a' },
   },
+  // waktu terbaik per tingkat: field opsional, versi tetap 1 (lihat komentar PROG_V di ui.js)
+  'v1 dengan times': {
+    raw: { v: 1, cases: { a: { solved: true, best: 12, score: 900, times: { 1: 30, 3: 95 } }, b: { solved: true, best: 0, score: 5, times: { 1: 'x', 2: -4, 3: null, 9: 8 } }, c: { solved: true, best: 0, score: 5, times: 'x' } }, last: 'a' },
+    want: { v: 1, cases: { a: { solved: true, best: 12, score: 900, times: { 1: 30, 3: 95 } }, b: { solved: true, best: 0, score: 5 }, c: { solved: true, best: 0, score: 5 } }, last: 'a' },
+  },
 };
 // Bentuk tersimpan yang tepat untuk PROG_V saat ini; berubah = format berubah.
 const GOLDEN = { input: { v: 1, cases: { a: { solved: true, best: 12, score: 900 } }, last: 'a' }, json: '{"v":1,"cases":{"a":{"solved":true,"best":12,"score":900}},"last":"a"}' };
