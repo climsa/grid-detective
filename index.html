@@ -3,7 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Detektif Grid: Misteri Vila</title>
+<title>Detektif Grid</title>
+<meta name="description" content="Puzzle deduksi misteri pembunuhan. Tempatkan semua orang di denah sesuai keterangannya, lalu tunjuk pelakunya. Gratis, langsung main di browser.">
+<!-- Pratinjau tautan (WhatsApp dll.) wajib memakai alamat lengkap. Bila pindah hosting, ganti alamat di og:url dan og:image. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Detektif Grid">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="Detektif Grid">
+<meta property="og:description" content="Siapa pelakunya? Pecahkan misteri lewat puzzle deduksi. Gratis, langsung main di browser.">
+<meta property="og:url" content="https://climsa.github.io/grid-detective/">
+<meta property="og:image" content="https://climsa.github.io/grid-detective/src/assets/img/app/pratinjau.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo Detektif Grid di depan rumah joglo pada malam hujan">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#211d5c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -47,10 +61,12 @@
 <section class="scr" id="scrSettings" aria-labelledby="setTitle"><div class="app" id="setPage">
   <div class="hdr"><span class="hexw"><button class="hex back" id="setBack" aria-label="Kembali"></button></span><div class="ttl" id="setTitle">Pengaturan</div><span class="hdrSpacer"></span></div>
 
-  <div class="sp-card" id="audioCard" hidden><!-- tampil bila hasAudio() (audio.js) -->
+  <div class="sp-card" id="audioCard" hidden><!-- tampil bila browser mendukung suara (audio.js) -->
     <h3>Audio</h3>
+    <div id="musicRows" hidden><!-- tampil bila ada musik -->
     <div class="sp-row"><span class="sp-lbl"><img class="ico-snd" id="icoMusic" src="src/assets/img/ui/suara-on.webp" alt="" aria-hidden="true">Musik</span><button class="sw" id="sw-musicOn" data-k="musicOn" role="switch" aria-label="Musik"></button></div>
     <div class="sp-slide"><label class="sp-lbl" for="vol-music">Volume musik <b id="val-music"></b></label><input type="range" id="vol-music" data-k="musicVol" min="0" max="100" step="5"></div>
+    </div>
     <div class="sp-row"><span class="sp-lbl"><img class="ico-snd" id="icoSfx" src="src/assets/img/ui/suara-on.webp" alt="" aria-hidden="true">Efek suara</span><button class="sw" id="sw-sfxOn" data-k="sfxOn" role="switch" aria-label="Efek suara"></button></div>
     <div class="sp-slide"><label class="sp-lbl" for="vol-sfx">Volume efek <b id="val-sfx"></b></label><input type="range" id="vol-sfx" data-k="sfxVol" min="0" max="100" step="5"></div>
   </div>
@@ -152,6 +168,7 @@
     <div class="tab">Keterangan!</div>
     <div class="clueBox" id="clueBox"></div>
   </div>
+  <button class="btn shareBtn" id="shareGame">Bagikan kasus ini</button>
 </div></section>
 
 <div class="banner" id="banner" role="status"><span class="n" id="bnN">1</span><span class="tx" id="bnT"></span></div>

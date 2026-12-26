@@ -108,7 +108,7 @@ Layar dikendalikan di `src/js/ui.js` (`go()`); tiap layar adalah `<section class
 
 **Mode acak** (default aktif): posisi orang dan clue disusun ulang setiap main, jawaban tetap tunggal (dicek solver). Tiap susunan punya **kode 6 angka** yang bisa dibagikan agar teman memainkan susunan yang sama. Mode ini bisa dimatikan di Pengaturan untuk memakai clue tetap.
 
-**Pengaturan** (tombol Pengaturan di Menu Utama, atau ikon roda gigi di dalam kasus) adalah halaman sendiri, bukan modal; tombol kembali membawa ke layar asalnya. Isinya: musik on/off + volume dan efek on/off + volume (kartu Audio disembunyikan sampai ada aset suara yang didaftarkan di `src/js/audio.js`), posisi acak, sorot baris/kolom ganda, coret keterangan terpenuhi, nomor baris & kolom, ukuran teks, dan reset progres (dengan konfirmasi). Semua disimpan di localStorage `dgrid:settings` dan langsung berlaku. Progres kasus ada di `dgrid:progress` dengan format berversi: `{v:1, cases:{<id kasus>:{solved,best,score,times}}, last:<id kasus terakhir dimainkan>}`. Setelah reload, kasus selesai, skor, waktu terbaik, dan kasus terakhir kembali; **Mulai** melanjutkan kasus terakhir bila belum selesai. Format lama (tanpa `v`) dimigrasi otomatis. Jika localStorage tidak tersedia, datanya rusak, atau versinya tidak dikenal, game mulai dari awal tanpa error. Jika format berubah, naikkan `PROG_V` di `src/js/ui.js` dan tambahkan migrasi di `loadProg()`.
+**Pengaturan** (tombol Pengaturan di Menu Utama, atau ikon roda gigi di dalam kasus) adalah halaman sendiri, bukan modal; tombol kembali membawa ke layar asalnya. Isinya: musik on/off + volume dan efek on/off + volume (baris musik disembunyikan sampai ada musik di `AUDIO.bgm`, `src/js/audio.js`), posisi acak, sorot baris/kolom ganda, coret keterangan terpenuhi, nomor baris & kolom, ukuran teks, dan reset progres (dengan konfirmasi). Semua disimpan di localStorage `dgrid:settings` dan langsung berlaku. Progres kasus ada di `dgrid:progress` dengan format berversi: `{v:1, cases:{<id kasus>:{solved,best,score,times}}, last:<id kasus terakhir dimainkan>}`. Setelah reload, kasus selesai, skor, waktu terbaik, dan kasus terakhir kembali; **Mulai** melanjutkan kasus terakhir bila belum selesai. Format lama (tanpa `v`) dimigrasi otomatis. Jika localStorage tidak tersedia, datanya rusak, atau versinya tidak dikenal, game mulai dari awal tanpa error. Jika format berubah, naikkan `PROG_V` di `src/js/ui.js` dan tambahkan migrasi di `loadProg()`.
 
 **Tingkat kesulitan.** Pilih Kasus menampilkan Mudah / Sedang / Sulit per kasus. Tingkat diukur `src/js/difficulty.js` dengan meniru langkah berpikir pemain (rinciannya di kepala berkas itu); ukuran denah tidak ikut dihitung. Di mode acak, kode baru dipilih sampai tingkatnya sama dengan target kasus di `src/data/tiers.js`; bila pencarian melewati 250 ms, dipakai kode cadangan yang sudah pasti cocok. Kode dari teman atau tautan dipakai apa adanya, dan intro kasus menampilkan tingkat susunan yang sebenarnya. Generator tidak berubah, jadi kode lama tetap menghasilkan susunan yang sama. Tingkat ini perkiraan, belum dicocokkan dengan waktu main pemain sungguhan.
 
@@ -119,6 +119,12 @@ Layar dikendalikan di `src/js/ui.js` (`go()`); tiap layar adalah `<section class
 **Pasang dan main tanpa internet.** Bila dibuka lewat http/https, `src/js/pwa.js` mendaftarkan service worker `sw.js`, yang menyimpan seluruh berkas game (±7 MB, sekali) di perangkat. Kartu **Aplikasi** di Pengaturan menampilkan statusnya dan tombol atau petunjuk memasang ke layar utama (`manifest.webmanifest`, ikon di `src/assets/img/app/`). Versi baru diunduh di latar belakang (hanya berkas yang berubah) dan dipakai saat game dibuka berikutnya. Dari `file://` semua ini tidak aktif dan game tetap jalan seperti biasa.
 
 > **Setiap kali berkas game berubah atau bertambah** (termasuk gambar), jalankan `node tools/make-sw.js` sebelum commit. Tanpa itu `npm test` gagal, karena pemain yang sudah menyimpan game tidak akan menerima perubahannya. Hosting harus menyajikan berkas apa adanya: bila host mengubah isi HTML/JS/CSS (minify, menyisipkan skrip), main tanpa internet tidak aktif, tetapi game online tetap jalan.
+
+**Suara.** Efek ketuk, benar, salah, dan kasus selesai dibuat langsung oleh browser (Web Audio), tanpa berkas. Nadanya ada di tabel `SFX` di `src/js/audio.js`. Musik belum ada.
+
+**Bagikan.** Tombol di bawah keterangan (**Bagikan kasus ini**) dan di layar hasil (**Bagikan ke teman**) membagikan tautan `#/kasus/<id>/<kode>`, atau `#/kasus/<id>/tetap` untuk clue tetap, jadi teman mendapat susunan yang sama. Di HP memakai menu berbagi bawaan, di desktop menyalin tautan. Pelakunya tidak pernah disebut.
+
+**Pratinjau tautan (WhatsApp dll.)** diatur lewat `og:` di `index.html` dengan gambar `src/assets/img/app/pratinjau.jpg` (dibuat `tools/make-icons.js`). Pratinjau wajib memakai alamat lengkap: **bila pindah hosting, ganti alamat di `og:url` dan `og:image`**. Pratinjaunya sama untuk semua kasus, karena bagian alamat setelah `#` tidak dikirim ke server.
 
 **Cadangan progres.** Pengaturan > Cadangan progres: **Simpan** (berkas `.json` atau teks) dan **Pulihkan**. Memulihkan selalu menggabung dan tidak mengurangi: skor tertinggi, waktu tercepat, dan permainan yang sudah ada di perangkat dipertahankan. Aturannya di `src/js/backup.js`. Progres terikat pada alamat web: bila game pindah domain, pemain perlu memindahkannya lewat cadangan ini, dan memasang ulang aplikasinya.
 
@@ -135,7 +141,7 @@ src/data/tiers.js       TIERS: tingkat target + kode cadangan per kasus (dibuat 
 src/js/engine.js        aturan clue, papan, dan solver
 src/js/generator.js     generator kasus acak (deterministik per seed)
 src/js/difficulty.js    mengukur tingkat kesulitan satu susunan (Mudah/Sedang/Sulit)
-src/js/audio.js         pengaturan audio (volume/on-off); belum ada aset audio
+src/js/audio.js         efek suara yang dibuat lewat kode (ketuk, benar, salah, selesai) dan volumenya
 src/js/router.js        alamat hash layar/kasus (parseHash, hashFor, chainFor); dipakai ui.js untuk riwayat browser
 src/js/savegame.js      bentuk data & pemeriksaan permainan tersimpan (fungsi murni)
 src/js/backup.js        bentuk data & aturan gabung cadangan progres (fungsi murni)
@@ -145,7 +151,7 @@ src/assets/             folder aset (img/floor, img/obj, img/char, img/ui, audio
                         img/obj berisi sprite benda (obj_<kind>.webp); kind tanpa sprite memakai emoji
 src/js/pwa.js           daftar service worker, ajakan pasang, dan kartu Aplikasi di Pengaturan
 tools/make-sw.js        memperbarui daftar berkas di sw.js
-tools/make-icons.js     membuat ikon aplikasi dari logo menu
+tools/make-icons.js     membuat ikon aplikasi dan gambar pratinjau tautan
 tools/engine.js         salinan LAMA engine (API beda dari src/js/engine.js); hanya dipakai tools/gen2.js
 tools/contoh/kasus-contoh.js  contoh kasus 5×5 untuk panduan "Menambah kasus" (tidak dimuat game)
 tools/gen2.js           generator clue offline untuk layout di tools/new_levels.js
@@ -278,6 +284,7 @@ Navigasi layar memakai riwayat browser lewat **hash** (jalan dari `file://` maup
 | `#/aturan`, `#/tentang`, `#/pengaturan` | Cara Main, Tentang, Pengaturan |
 | `#/kasus/<id>` | Permainan kasus `<id>` (id seperti di `levels.js`, termasuk 9×9) |
 | `#/kasus/<id>/<kode>` | Permainan dengan susunan acak dari kode kasus 6 angka (100000-999999) |
+| `#/kasus/<id>/tetap` | Permainan dengan clue tetap, walau mode acak aktif |
 
 Perilaku: Back dari kasus kembali ke daftar kasus (atau Mode Khusus, atau menu bila dibuka dari **Mulai**), dari daftar ke menu, dari menu keluar seperti biasa. Alamat kasus memuat kode kasus yang sedang dipakai (mode acak), jadi salinan alamat = susunan yang sama. "Kasus berikutnya" dan "Main lagi" mengganti entri riwayat (Back tetap ke daftar). Tombol kembali di layar memakai `history.back()` bila entri sebelumnya memang layar yang dituju, sehingga riwayat tidak menumpuk. Pengaturan dibuka dari kasus lalu Back: kembali ke kasus yang sama tanpa mulai ulang (skor, petunjuk, dan posisi tetap). Alamat tidak dikenal, kode salah, atau kasus terkunci jatuh ke menu tanpa error. Dibuka langsung dari tautan, riwayat dibangun menu > daftar > kasus supaya Back berguna. Bila `pushState` ditolak browser, game tetap jalan tanpa tombol Back. Diuji oleh `node tools/check-navigasi.js` (file:// dan server statis sementara) dan satu langkah di smoke test.
 
@@ -294,6 +301,8 @@ Perilaku: Back dari kasus kembali ke daftar kasus (atau Mode Khusus, atau menu b
 **Uji cadangan progres:** `tools/check-backup.js` (bagian dari `npm test`) menguji aturan gabung dan berkas rusak. `node tools/check-cadangan.js` (butuh Chrome) menguji alurnya di browser.
 
 **Uji main tanpa internet:** `node tools/check-offline.js` (butuh Chrome) menjalankan server lokal, memutus unduhan, mematikan server, membuka semua kasus, dan mencoba pembaruan versi.
+
+**Uji suara dan bagikan:** `node tools/check-suara.js` dan `node tools/check-bagikan.js` (butuh Chrome).
 
 ## Catatan
 

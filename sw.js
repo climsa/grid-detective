@@ -11,8 +11,8 @@
 const CACHE='detektif-grid';
 /* FILES:mulai */
 const FILES={
-"index.html":"GHi9ESB+z2WsiNZdktylu6jQJTMUljfL+QODuKQkCo0=",
-"manifest.webmanifest":"w7iepJTVmONtIss0OaP0b9ULogjAAwqsQSBNdl8aM8Q=",
+"index.html":"/rXJZ4O88qNsOg5RIC/n1Z3e9eEKRSeeM6FiMaXM6zc=",
+"manifest.webmanifest":"Vv0seit6PV+5R+Bg3AKXkiR6KpsePni7smblrWrBGrc=",
 "src/assets/fonts/fredoka-latin.woff2":"mdbHjgQ3ENT4PtkHFneXmLewTraQ9z4K0OjzLR8OmMI=",
 "src/assets/fonts/lilita-one-latin.woff2":"0lddT6NjJYCq/LzfaXiztX4US5DPW9nCyYGU8ouGlwQ=",
 "src/assets/img/char/char_anton.webp":"nOCOqzwtPjtC5Q8UqCKXFOXj5epNN0q3u86Jh299bb4=",
@@ -142,20 +142,20 @@ const FILES={
 "src/assets/img/ui/tanda-x.webp":"i0Nmdo/Bb5gdZ6jLGisIsD777JrSZvXARvpT7GLp1oQ=",
 "src/assets/img/ui/tentang.webp":"NgdpAgKEjOCLANZYR3JlWPQfmJIrNmn8L9HwDnsBszA=",
 "src/assets/img/ui/undo.webp":"0sgTUV0TCy56Rv5b2UM9cgLL+sf7UkcXjyo/CVEkb0I=",
-"src/css/style.css":"x6FYzEpRyHpR6/CrRmuJnYmLC94dnid227iQGjxoKAM=",
+"src/css/style.css":"pQ6CcC2SQAO72Fq4vTPfr5Mdu0KCvte0WC3KP7WvZWA=",
 "src/data/floors.js":"g72td2mfioM+l9ofncKj1rkEjBJ9W2nWSsI2rV/hr3s=",
 "src/data/levels.js":"AS4stgCEa9sTz1cdIKVhCvRYi6yBzqCIRFcTxURVpAk=",
 "src/data/tiers.js":"QMIVAIrsYop+5ZSV5myN1ifKmwd5q0+kd0us2RxsZmE=",
 "src/js/a11y.js":"+cN12ICSQQwmZAeuTnniGq6TY5WHCSrl/lFAZfrbGko=",
-"src/js/audio.js":"nY8rlw0x9JWzYXeItofAsv3qulXx//xSfrfznOCcFe0=",
+"src/js/audio.js":"PRjXOdydSNhguJj5uoPoAaL2RhaLOfz0JuVhciFwdZM=",
 "src/js/backup.js":"oswI+nNiddLaA6Dl4JmsL8WoqU1DCKVkQETvllbJizc=",
 "src/js/difficulty.js":"0luiL5CvKkD2DviXmlrEqZLIj1Dx9UwCulBqulrd8u8=",
 "src/js/engine.js":"N6GTU9WOf+W7bsGMEDvi9zuvS+50QdQMTxcTLjHPZWM=",
 "src/js/generator.js":"ULdFWwnUWG3S3Jd2bg2wmS0Pvyrucr62XMpBuyJJPQk=",
 "src/js/pwa.js":"9A6o6ZoPG9aIQwvxY2mKSeIcNscvtJbnysjouwJO4h0=",
-"src/js/router.js":"dXI2YP5ZNjvkTTKmRlEAOuNbTeCOpmZjnzAUva8RmG4=",
+"src/js/router.js":"7LfhvvSvat15Fao3iEq+6XH6SUSGuCkHGkAUBeRxauY=",
 "src/js/savegame.js":"hrjCDmQCsX+ORhy+Mx0NiaoNTlTHE7zvo5t1NSJev/4=",
-"src/js/ui.js":"dDU9fdaJR0LYC9Tae2D+1b5dayAmM0eo2qxcsi28oGE="
+"src/js/ui.js":"hYQvPjtX/hikz/INz1Tt1wwzwmmEPqBA0A2187XIJeo="
 };
 /* FILES:selesai */
 const BASE=new URL('./',self.location).href;

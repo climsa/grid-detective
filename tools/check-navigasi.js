@@ -20,7 +20,7 @@ T('alamat kosong/#/ = menu', P('').screen === 'menu' && P('#/').screen === 'menu
 T('#/kasus = Pilih Kasus, #/khusus = Mode Khusus', P('#/kasus').screen === 'levels' && P('#/khusus').screen === 'special');
 T('#/kasus/<id> dan #/kasus/<id>/<kode>', JSON.stringify(P('#/kasus/vila-kenanga')) === '{"screen":"game","id":"vila-kenanga"}' && P('#/kasus/vila-kenanga/123456').code === 123456);
 T('alamat tak dikenal/kode salah = menu', ['#/xyz', '#/kasus/Aneh!', '#/kasus/a/12', '#/kasus/a/099999', '#/kasus/a/b/c/d', '#/kasus/%E0%A4%A'].every((h) => P(h).screen === 'menu'));
-T('hashFor kebalikan parseHash', ['#/', '#/kasus', '#/khusus', '#/aturan', '#/tentang', '#/pengaturan', '#/kasus/a', '#/kasus/a/123456'].every((h) => R.hashFor(P(h)) === h));
+T('hashFor kebalikan parseHash', ['#/', '#/kasus', '#/khusus', '#/aturan', '#/tentang', '#/pengaturan', '#/kasus/a', '#/kasus/a/123456', '#/kasus/a/tetap'].every((h) => R.hashFor(P(h)) === h));
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
 function serve() {
