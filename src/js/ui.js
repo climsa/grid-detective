@@ -121,14 +121,14 @@ function syncTimer(){
   else if(S.t0!==null){S.ms=playedMs();S.t0=null;saveGame();}
   $('timer').textContent=fmt(elapsed());
 }
-/* seed: kode kasus tertentu (tautan/kode teman). fresh: abaikan permainan tersimpan dan buat susunan baru. */
+/* seed: kode kasus tertentu (tautan/kode teman), atau FIXED untuk clue tetap. fresh: abaikan permainan tersimpan dan buat susunan baru. */
 function startLevel(idx,seed,fresh){
-  const saved=fresh?null:loadGames()[LEVELS[idx].id],use=savedCodeOk(saved)&&(!seed||saved.code===seed)?saved:null;
+  const saved=fresh?null:loadGames()[LEVELS[idx].id],use=savedCodeOk(saved)&&(seed===undefined||saved.code===(seed||null))?saved:null;
   if(LEVELS[idx].practice)seed=undefined; // latihan selalu memakai clue tetap
   const asked=seed;
   let lv=LEVELS[idx],sol=validLevels[idx],code=null,fellBack=false;
   if(use)seed=use.code;
-  if(use?use.code!==null:((SET.random&&!lv.practice)||seed)){ // susunan acak (juga bila kode kasus datang dari tautan #/kasus/<id>/<kode>): orang & denah sama, posisi + clue baru (jawaban tetap tunggal)
+  if(use?use.code!==null:((SET.random&&!lv.practice&&seed!==FIXED)||seed)){ // susunan acak (juga bila kode kasus datang dari tautan #/kasus/<id>/<kode>): orang & denah sama, posisi + clue baru (jawaban tetap tunggal)
     const got=seed?{code:seed,g:generateCase(lv,seed)}:pickCase(idx),g=got.g;
     code=got.code;
     if(g){lv=Object.assign({},lv,{people:g.people});sol=g.sol;}else{code=null;fellBack=true;}
@@ -146,6 +146,7 @@ function startLevel(idx,seed,fresh){
   document.documentElement.style.setProperty('--cell',cellSize(b.C)+'px');
   $('frame').classList.toggle('noAxis',!SET.axis);
   setMode('place');renderAll();applyBoardSize(); // applyBoardSize: kelas zoom + tombol Perbesar/Perkecil papan
+  $('shareGame').hidden=!!lv.practice;
   saveLast();
   $('timer').textContent=fmt(elapsed());
   showOpening();
@@ -391,11 +392,11 @@ function investigate(auto){
   const bad=lv.people.filter(p=>{const [r,c]=S.pos[p.id];return !p.victim&&!clueOk(b,p,r,c);});
   const conf=conflictCells().size>0, m=murdererOf(lv,b,S.pos);
   if(bad.length||conf||!m){
-    if(!auto)penalize(PEN.check);
+    sfx('salah');if(!auto)penalize(PEN.check);
     const msg=[];if(conf)msg.push('ada baris/kolom ganda');if(bad.length)msg.push(`${bad.length} keterangan belum cocok`);if(!m&&!conf)msg.push('keterangan korban belum cocok');
     toast('Belum tepat: '+msg.join(' & ')+(auto?'':` (−${PEN.check})`));return;
   }
-  S.phase=2;showBanner(2,'TUNJUK PELAKU');
+  sfx('benar');S.phase=2;showBanner(2,'TUNJUK PELAKU');
   setTimeout(accuse,700);
 }
 
@@ -416,12 +417,12 @@ function storyBox(label,text){return text?`<div class="story"><p><b>${label}:</b
 function verdict(id){
   const {lv,b,sol}=S,p=lv.people.find(x=>x.id===id);
   if(id!==sol.murderer){
-    S.wrong++;penalize(PEN.accuse);
+    sfx('salah');S.wrong++;penalize(PEN.accuse);
     openModal(`<h2>Bukan dia…</h2>${storyBox(`Alibi ${p.name}, sebelum kejadian`,p.story&&p.story.alibi)}<p>${p.name} bukan pelakunya. Lihat lagi siapa yang <b>sendirian bersama korban</b> di ruangan yang sama. (−${PEN.accuse})</p>
       <div class="row"><button class="btn pri" id="again">Tuduh lagi</button></div>`);
     $('again').onclick=accuse;return;
   }
-  S.done=true;syncTimer();dropGame(lv.id);
+  sfx('selesai');S.done=true;syncTimer();dropGame(lv.id);
   const secs=elapsed();
   const vp=S.pos[lv.people.find(x=>x.victim).id],room=lv.roomInfo[b.cells[vp[0]][vp[1]].room].name;
   if(lv.practice){practiceDone(p,room);return;}
@@ -429,21 +430,42 @@ function verdict(id){
   const lvl=S.level,old=(prev.times||{})[lvl],record=old!==undefined&&secs<old; // rekor waktu hanya dibandingkan dengan tingkat yang sama
   const times=Object.assign({},prev.times,{[lvl]:old===undefined?secs:Math.min(old,secs)});
   P.cases[lv.id]={solved:true,best:prev.best||0,score:Math.max(prev.score||0,S.score),times};P.last=lv.id;saveProg(P);
-  const nextIdx=nextAfter(S.idx),isSpecial=!MAIN_IDX.includes(S.idx); // 'berikutnya' mengikuti daftar Pilih Kasus; Mode Khusus 9×9 tidak ikut urutan
-  const hasNext=nextIdx!==undefined;
+  // 'berikutnya' mengikuti daftar Pilih Kasus (Mode Khusus 9×9 tidak ikut urutan). Di akhir daftar: kasus terlewat yang belum selesai, atau tamat.
+  const isMain=MAIN_IDX.includes(S.idx),after=nextAfter(S.idx),nextIdx=after!==undefined||!isMain?after:nextCaseIdx();
+  const hasNext=nextIdx!==undefined,allDone=isMain&&!hasNext;
   renderBar();
   openModal(`<h2>Kasus terpecahkan!</h2>
     <p><b>${p.name}</b> (${p.role}) adalah pelakunya — hanya dia yang berdua dengan korban di <b>${room}</b>.</p>
     ${storyBox(`Rahasia ${p.name}`,p.story&&p.story.rahasia)}
     <div class="stats"><div><b>${S.score.toLocaleString('id-ID')}</b>Skor</div><div><b>${fmt(secs)}</b>Waktu</div><div><b>${S.hints}</b>Bantuan</div></div>
     <p id="bestTime" style="font-size:14px">${record?`<b>Rekor waktu baru!</b> Sebelumnya ${fmt(old)}`:`Waktu terbaik: <b>${fmt(times[lvl])}</b>`} (tingkat ${DIFF_NAME[lvl]})</p>
-    ${S.code?`<p style="font-size:13px;margin:0 0 4px">Kode kasus ini: <b>${S.code}</b> — bagikan ke teman supaya mereka main susunan yang sama.</p>`:''}
+    ${allDone?`<p id="allDone"><b>Semua ${MAIN_IDX.length} kasus selesai.</b> Hebat, Detektif!${SPECIAL_IDX.length?' Masih ada tantangan di Mode Khusus.':''}</p>`:''}
+    <button class="btn shareBtn" id="shareBtn">Bagikan ke teman${S.code?` (kode ${S.code})`:''}</button>
     ${S.code?`<div class="row"><button class="btn" id="againBtn">🎲 Main lagi (posisi baru)</button></div>`:''}
-    <div class="row">${hasNext?`<button class="btn pri" id="nextBtn">Kasus berikutnya</button>`:isSpecial?'':`<button class="btn" disabled>Kasus baru segera hadir</button>`}
+    <div class="row">${hasNext?`<button class="btn pri" id="nextBtn">${after!==undefined?'Kasus berikutnya':`Main ${caseLabel(nextIdx)}`}</button>`:allDone&&SPECIAL_IDX.length?'<button class="btn pri" id="specialBtn">Mode Khusus</button>':''}
     <button class="btn" id="listBtn">Daftar kasus</button></div>`);
+  $('shareBtn').onclick=()=>shareCase({score:S.score,secs});
   if(hasNext)$('nextBtn').onclick=()=>{closeModal();startLevel(nextIdx);};
+  if($('specialBtn'))$('specialBtn').onclick=()=>{closeModal();goBack('#/khusus');};
   if(S.code)$('againBtn').onclick=()=>{closeModal();startLevel(S.idx);};
   $('listBtn').onclick=()=>{closeModal();goBack(gameOrigin==='special'?'#/khusus':'#/kasus');};
+}
+
+/* ---------- bagikan kasus: tautan memuat id kasus + kode susunan, jadi teman mendapat posisi dan clue yang sama ---------- */
+function shareUrl(){
+  // dari file:// tautan ke berkas sendiri tidak berguna bagi teman: pakai alamat resmi (og:url di index.html)
+  const base=/^https?:$/.test(location.protocol)?location.origin+location.pathname.replace(/index\.html$/,''):document.querySelector('meta[property="og:url"]').content;
+  return base+hashFor({screen:'game',id:S.lv.id,code:S.code===null?FIXED:S.code});
+}
+async function shareCase(result){ // result: {score,secs} bila kasus sudah selesai; pelakunya tidak pernah disebut
+  const url=shareUrl(),text=result
+    ?`Aku memecahkan "${S.lv.title}" di Detektif Grid: skor ${result.score.toLocaleString('id-ID')}, waktu ${fmt(result.secs)} (tingkat ${DIFF_NAME[S.level]}). Bisa lebih baik? Susunannya sama persis:`
+    :`Siapa pelakunya? Pecahkan "${S.lv.title}" di Detektif Grid. Susunannya sama persis dengan punyaku:`;
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){ // HP: menu berbagi bawaan (WhatsApp dll.)
+    try{await navigator.share({title:'Detektif Grid',text,url});return;}catch(e){if(e.name==='AbortError')return;} // dibatalkan pemain
+  }
+  try{await navigator.clipboard.writeText(text+' '+url);toast('Tautan kasus disalin. Tempel di chat temanmu.',3000);}
+  catch(e){window.prompt('Salin tautan ini:',url);}
 }
 
 /* Latihan selesai: tidak dicatat di progres. Lanjut ke kasus yang tadi dibuka pemain baru, atau kasus berikutnya yang belum selesai. */
@@ -488,7 +510,7 @@ function showWelcome(){
     <p>Mau coba kasus latihan dulu?</p>
     <div class="row"><button class="btn" id="skipBtn">Langsung main</button><button class="btn pri" id="practiceBtn">Main latihan</button></div>`,true);
   $('skipBtn').onclick=()=>{setWelcomed();saveLast();showIntro();};
-  $('practiceBtn').onclick=()=>{setWelcomed();afterPractice={idx:S.idx,code:S.code||undefined};startLevel(PRACTICE_IDX);};
+  $('practiceBtn').onclick=()=>{setWelcomed();afterPractice={idx:S.idx,code:S.code===null?FIXED:S.code};startLevel(PRACTICE_IDX);};
 }
 function showResume(){
   const {lv}=S;
@@ -543,7 +565,7 @@ function applySettings(){ // menerapkan pengaturan saat ini ke tampilan & audio
   root.classList.remove('ts-l','ts-xl');if(TS_CLASS[SET.textSize])root.classList.add(TS_CLASS[SET.textSize]);
   $('frame').classList.toggle('noAxis',!SET.axis);
   applyBoardSize();
-  audioApply(SET);$('audioCard').hidden=!hasAudio();
+  audioApply(SET);$('audioCard').hidden=!hasSfx()&&!hasMusic();$('musicRows').hidden=!hasMusic();
   syncSettingsUI();
 }
 function syncSettingsUI(){
@@ -674,7 +696,8 @@ function navTo(h,mode){
     else history.replaceState({dg:1,prev:(history.state&&history.state.prev)||null},'',h);
   }catch(e){/* riwayat tidak tersedia */}
 }
-const gameHash=()=>hashFor({screen:'game',id:S.lv.id,code:S.code});
+// clue tetap saat mode acak aktif (dari tautan teman): ditulis di alamat, supaya muat ulang tidak mengacak
+const gameHash=()=>hashFor({screen:'game',id:S.lv.id,code:S.code===null&&SET.random&&!S.lv.practice?FIXED:S.code});
 const originHash=()=>gameOrigin==='help'?'#/aturan':gameOrigin==='special'?'#/khusus':gameOrigin==='levels'?'#/kasus':'#/';
 function goBack(target){
   if(history.state&&history.state.prev===target){history.back();return;}
@@ -754,6 +777,7 @@ $('resetBtn').onclick=()=>{
   $('yes').onclick=()=>{snapshot();S.pos={};S.marks=new Set();S.notes={};S.sel=null;closeModal();renderAll();};
 };
 $('hintBtn').onclick=hint;
+$('shareGame').onclick=()=>shareCase();
 $('checkBtn').onclick=()=>investigate(false);
 $('helpBtn').onclick=()=>showHelp(false);
 $('setBtn').onclick=()=>openSettings('game');

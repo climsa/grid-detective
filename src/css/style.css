@@ -195,6 +195,8 @@ svg{display:block}
 .lv.locked{opacity:.5}
 .codeBox{display:flex;align-items:center;gap:10px;background:var(--deep);border-radius:12px;padding:8px 10px;margin:4px 0 8px}
 .codeBox div{flex:1}.codeBox small{display:block;font-size:11px;color:#9d97e8;font-weight:600}.codeBox b{font-family:var(--fH);font-weight:400;font-size:24px;letter-spacing:3px;color:var(--hl)}
+.shareBtn{display:block;width:100%;margin-top:14px;font-size:15px}
+.shareBtn[hidden]{display:none}
 .codeBox .btn{flex:none;padding:10px 12px;font-size:15px}
 .codeIn{display:flex;gap:8px;margin-bottom:4px}
 .codeIn input{flex:1;min-width:0;border-radius:12px;border:2px solid #5a54c8;background:#1d1a4e;color:#fff;font:600 15px var(--fB);padding:10px 12px}

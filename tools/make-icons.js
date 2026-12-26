@@ -1,4 +1,4 @@
-// Membuat ikon aplikasi (src/assets/img/app) dari logo menu. Jalankan bila logo berubah, lalu node tools/make-sw.js:
+// Membuat ikon aplikasi dan gambar pratinjau tautan (src/assets/img/app) dari logo dan latar menu. Jalankan bila sumbernya berubah:
 //   CHROME_PATH=/jalur/chrome node tools/make-icons.js
 'use strict';
 const fs = require('node:fs');
@@ -22,5 +22,16 @@ const ICONS = [['icon-192', 192, 1, null], ['icon-512', 512, 1, null], ['icon-ma
     }, [logo, size, scale, bg]);
     fs.writeFileSync(path.join(root, 'src/assets/img/app', name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
   }
+  // pratinjau.jpg (og:image): 1200x630, di bawah 300 KB supaya WhatsApp menampilkannya
+  const data = (f, type) => `url(data:${type};base64,${fs.readFileSync(path.join(root, f)).toString('base64')})`;
+  const face = (n, f) => `@font-face{font-family:${n};src:${data('src/assets/fonts/' + f, 'font/woff2')}}`;
+  await p.setViewportSize({ width: 1200, height: 630 });
+  await p.setContent(`<style>${face('L', 'lilita-one-latin.woff2')}${face('F', 'fredoka-latin.woff2')}
+    body{margin:0;width:1200px;height:630px;color:#fff;background:${data('src/assets/img/menu/menu_bg_landscape.png', 'image/png')} right center/cover}
+    div{position:absolute;left:56px;top:0;height:630px;width:500px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+    img{width:300px}h1{font:400 84px/1 L;margin:18px 0 12px;white-space:nowrap}p{font:600 33px/1.3 F;margin:0;color:#ffd95a}</style>
+    <div><img src="${logo}"><h1>Detektif Grid</h1><p>Siapa pelakunya?</p></div>`);
+  await p.evaluate(() => document.fonts.ready);
+  await p.screenshot({ path: path.join(root, 'src/assets/img/app/pratinjau.jpg'), type: 'jpeg', quality: 86 });
   await b.close();
 })();
