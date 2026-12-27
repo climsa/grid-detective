@@ -46,7 +46,7 @@ Bukan tujuan saat ini: backend, akun pemain, atau proses build. Perubahan yang t
 
 ## Menu & navigasi
 
-Buka game → **Menu Utama**: Mulai, Pilih Kasus, Mode Khusus, Pengaturan, Cara Main, Tentang.
+Buka game → **Menu Utama**: Mulai, Kasus Harian, Pilih Kasus, Mode Khusus, Pengaturan, Cara Main, Tentang.
 
 - **Mulai** melanjutkan kasus terakhir yang dimainkan bila belum selesai, jika tidak membuka kasus 1–40 pertama yang belum selesai; jika semua selesai, membuka Pilih Kasus. Mode Khusus tidak ikut dihitung.
 - **Pilih Kasus** menampilkan kasus 1–40 dengan status Terkunci / Terbuka / Selesai (`CASE_COUNT` di `src/js/ui.js`).
@@ -120,6 +120,10 @@ Layar dikendalikan di `src/js/ui.js` (`go()`); tiap layar adalah `<section class
 
 > **Setiap kali berkas game berubah atau bertambah** (termasuk gambar), jalankan `node tools/make-sw.js` sebelum commit. Tanpa itu `npm test` gagal, karena pemain yang sudah menyimpan game tidak akan menerima perubahannya. Hosting harus menyajikan berkas apa adanya: bila host mengubah isi HTML/JS/CSS (minify, menyisipkan skrip), main tanpa internet tidak aktif, tetapi game online tetap jalan.
 
+**Kasus Harian.** Satu susunan per hari, sama untuk semua pemain, dihitung dari tanggal tanpa server (`src/js/daily.js`). Hari berganti pukul 00.00 WIB di semua zona waktu, mengikuti jam perangkat. Kasus bergilir di 40 kasus utama; kode dicoba berurutan sampai tingkatnya sesuai, dengan batas **jumlah** percobaan (bukan waktu), jadi hasilnya tidak bergantung pada kecepatan HP. Hasil pertama tiap hari disimpan di `dgrid:daily`, bersama permainan harian yang belum selesai; progres dan permainan kasus biasa tidak tersentuh. Tautannya `#/harian/<tanggal>`; tanggal yang sudah lewat dibuka sebagai kasus biasa dengan susunan hari itu.
+
+> **Jadwal harian tidak boleh berubah setelah terbit.** Menambah kasus di akhir `LEVELS` aman. Mengubah urutan 40 kasus pertama, denahnya, `tiers.js`, generator, atau pengukur tingkat dapat mengubah jadwal; `npm test` menandainya lewat `GOLDEN` di `tools/check-daily.js`.
+
 **Suara.** Efek ketuk, benar, salah, dan kasus selesai dibuat langsung oleh browser (Web Audio), tanpa berkas. Nadanya ada di tabel `SFX` di `src/js/audio.js`. Musik belum ada.
 
 **Bagikan.** Tombol di bawah keterangan (**Bagikan kasus ini**) dan di layar hasil (**Bagikan ke teman**) membagikan tautan `#/kasus/<id>/<kode>`, atau `#/kasus/<id>/tetap` untuk clue tetap, jadi teman mendapat susunan yang sama. Di HP memakai menu berbagi bawaan, di desktop menyalin tautan. Pelakunya tidak pernah disebut.
@@ -141,6 +145,7 @@ src/data/tiers.js       TIERS: tingkat target + kode cadangan per kasus (dibuat 
 src/js/engine.js        aturan clue, papan, dan solver
 src/js/generator.js     generator kasus acak (deterministik per seed)
 src/js/difficulty.js    mengukur tingkat kesulitan satu susunan (Mudah/Sedang/Sulit)
+src/js/daily.js         Kasus Harian: jadwal dari tanggal, bentuk data, aturan gabung (fungsi murni)
 src/js/audio.js         efek suara yang dibuat lewat kode (ketuk, benar, salah, selesai) dan volumenya
 src/js/router.js        alamat hash layar/kasus (parseHash, hashFor, chainFor); dipakai ui.js untuk riwayat browser
 src/js/savegame.js      bentuk data & pemeriksaan permainan tersimpan (fungsi murni)
@@ -158,7 +163,7 @@ tools/gen2.js           generator clue offline untuk layout di tools/new_levels.
 tools/new_levels.js     layout kasus 2–5 (sumber awal)
 ```
 
-Urutan `<script>` di `index.html` penting: `floors.js` → `levels.js` → `tiers.js` → `engine.js` → `generator.js` → `difficulty.js` → `audio.js` → `router.js` → `savegame.js` → `backup.js` → `ui.js` → `a11y.js` → `pwa.js`. Semua berbagi scope global (tanpa modul), jadi nama fungsi/variabel harus unik lintas file.
+Urutan `<script>` di `index.html` penting: `floors.js` → `levels.js` → `tiers.js` → `engine.js` → `generator.js` → `difficulty.js` → `daily.js` → `audio.js` → `router.js` → `savegame.js` → `backup.js` → `ui.js` → `a11y.js` → `pwa.js`. Semua berbagi scope global (tanpa modul), jadi nama fungsi/variabel harus unik lintas file.
 
 ## Menambah kasus
 
@@ -285,6 +290,7 @@ Navigasi layar memakai riwayat browser lewat **hash** (jalan dari `file://` maup
 | `#/kasus/<id>` | Permainan kasus `<id>` (id seperti di `levels.js`, termasuk 9×9) |
 | `#/kasus/<id>/<kode>` | Permainan dengan susunan acak dari kode kasus 6 angka (100000-999999) |
 | `#/kasus/<id>/tetap` | Permainan dengan clue tetap, walau mode acak aktif |
+| `#/harian`, `#/harian/<YYYY-MM-DD>` | Kasus Harian hari ini / tanggal itu |
 
 Perilaku: Back dari kasus kembali ke daftar kasus (atau Mode Khusus, atau menu bila dibuka dari **Mulai**), dari daftar ke menu, dari menu keluar seperti biasa. Alamat kasus memuat kode kasus yang sedang dipakai (mode acak), jadi salinan alamat = susunan yang sama. "Kasus berikutnya" dan "Main lagi" mengganti entri riwayat (Back tetap ke daftar). Tombol kembali di layar memakai `history.back()` bila entri sebelumnya memang layar yang dituju, sehingga riwayat tidak menumpuk. Pengaturan dibuka dari kasus lalu Back: kembali ke kasus yang sama tanpa mulai ulang (skor, petunjuk, dan posisi tetap). Alamat tidak dikenal, kode salah, atau kasus terkunci jatuh ke menu tanpa error. Dibuka langsung dari tautan, riwayat dibangun menu > daftar > kasus supaya Back berguna. Bila `pushState` ditolak browser, game tetap jalan tanpa tombol Back. Diuji oleh `node tools/check-navigasi.js` (file:// dan server statis sementara) dan satu langkah di smoke test.
 
@@ -301,6 +307,8 @@ Perilaku: Back dari kasus kembali ke daftar kasus (atau Mode Khusus, atau menu b
 **Uji cadangan progres:** `tools/check-backup.js` (bagian dari `npm test`) menguji aturan gabung dan berkas rusak. `node tools/check-cadangan.js` (butuh Chrome) menguji alurnya di browser.
 
 **Uji main tanpa internet:** `node tools/check-offline.js` (butuh Chrome) menjalankan server lokal, memutus unduhan, mematikan server, membuka semua kasus, dan mencoba pembaruan versi.
+
+**Uji Kasus Harian:** `tools/check-daily.js` (bagian dari `npm test`) menguji jadwal dan datanya. `node tools/check-harian.js` (butuh Chrome) menguji zona waktu, HP lambat, tengah malam, tautan, dan cadangan.
 
 **Uji suara dan bagikan:** `node tools/check-suara.js` dan `node tools/check-bagikan.js` (butuh Chrome).
 

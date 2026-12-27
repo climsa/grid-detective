@@ -1,12 +1,13 @@
 /* BACKUP: cadangan progres (ekspor & impor). Fungsi murni tanpa DOM/localStorage; ui.js yang membaca, menulis, dan memeriksa susunan.
-   Isi berkas/teks: {app:'detektif-grid',v:1,progress:<isi dgrid:progress>,games:<isi dgrid:games>}. Pengaturan tidak ikut.
+   Isi berkas/teks: {app:'detektif-grid',v:1,progress:<isi dgrid:progress>,games:<isi dgrid:games>,daily:<isi dgrid:daily>}. Pengaturan tidak ikut.
+   daily boleh tidak ada (cadangan sebelum Kasus Harian) dan digabung terpisah oleh mergeDaily (daily.js).
    Impor = GABUNG, tidak pernah mengurangi: selesai tetap selesai, skor diambil yang tertinggi, waktu yang tercepat, dan permainan
    yang sudah ada di perangkat ini dipertahankan. Isi berkas tidak dipercaya: hanya id kasus yang dikenal dan angka wajar yang diambil. */
 const BACKUP_APP='detektif-grid',BACKUP_V=1,BACKUP_MAX=1e6; // BACKUP_MAX: panjang teks; 41 kasus penuh jauh di bawah ini
 const buObj=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
 const buOwn=(o,k)=>buObj(o)&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined;
 const buNum=(n,hi)=>typeof n==='number'&&isFinite(n)&&n>=0&&n<=hi?n:undefined;
-const packBackup=(progress,games)=>({app:BACKUP_APP,v:BACKUP_V,progress,games});
+const packBackup=(progress,games,daily)=>({app:BACKUP_APP,v:BACKUP_V,progress,games,daily});
 /* teks -> {data} atau {error:'bukan'|'versi'|'besar'}. Teks lain di depan/belakang (mis. ikut tersalin dari chat) diabaikan. */
 function readBackup(text,progV,gameV){
   if(typeof text!=='string')return {error:'bukan'};

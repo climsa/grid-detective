@@ -9,6 +9,8 @@
    #/kasus/<id>                    permainan, clue tetap (susunan acak bila pengaturan "posisi acak" aktif)
    #/kasus/<id>/<kode>             permainan dengan susunan acak dari kode kasus 6 angka (100000-999999)
    #/kasus/<id>/tetap              permainan dengan clue tetap, apa pun pengaturannya (kode FIXED = 0)
+   #/harian                        Kasus Harian hari ini
+   #/harian/<YYYY-MM-DD>           Kasus Harian tanggal itu (ui.js: yang sudah lewat dibuka sebagai kasus biasa, yang belum tiba = menu)
 
    Alamat tidak dikenal = menu (tanpa error). Tidak memakai DOM atau state game; mudah diuji lewat Node (lihat tools/check-navigasi.js). */
 const ROUTE_SCREEN={'':'menu',kasus:'levels',khusus:'special',aturan:'help',tentang:'about',pengaturan:'settings'};
@@ -23,12 +25,14 @@ function parseHash(h){
   if(a==='kasus'&&b&&/^[a-z0-9-]+$/.test(b)&&parts.length<=3){
     const r={screen:'game',id:b};if(c==='tetap')r.code=FIXED;else if(c!==undefined){if(!isSeed(c))return {screen:'menu'};r.code=+c;}return r;
   }
+  if(a==='harian'&&(parts.length===1||(parts.length===2&&/^\d{4}-\d\d-\d\d$/.test(b))))return b?{screen:'daily',day:b}:{screen:'daily'};
   if(parts.length===1&&Object.prototype.hasOwnProperty.call(ROUTE_SCREEN,a))return {screen:ROUTE_SCREEN[a]};
   return {screen:'menu'};
 }
 /* kebalikan parseHash */
 function hashFor(r){
   if(r.screen==='game')return '#/kasus/'+r.id+(r.code===FIXED?'/tetap':r.code?'/'+r.code:'');
+  if(r.screen==='daily')return '#/harian'+(r.day?'/'+r.day:'');
   return SCREEN_ROUTE[r.screen]||'#/';
 }
 /* Rantai riwayat kanonik menuju sebuah alamat: dipakai bila halaman dibuka langsung dari tautan, supaya tombol Back

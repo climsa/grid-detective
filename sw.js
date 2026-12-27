@@ -11,7 +11,7 @@
 const CACHE='detektif-grid';
 /* FILES:mulai */
 const FILES={
-"index.html":"/rXJZ4O88qNsOg5RIC/n1Z3e9eEKRSeeM6FiMaXM6zc=",
+"index.html":"xxNalhaLNaN+//J43Hjjnj3JN96osTiturfDv3dxs8Q=",
 "manifest.webmanifest":"Vv0seit6PV+5R+Bg3AKXkiR6KpsePni7smblrWrBGrc=",
 "src/assets/fonts/fredoka-latin.woff2":"mdbHjgQ3ENT4PtkHFneXmLewTraQ9z4K0OjzLR8OmMI=",
 "src/assets/fonts/lilita-one-latin.woff2":"0lddT6NjJYCq/LzfaXiztX4US5DPW9nCyYGU8ouGlwQ=",
@@ -142,20 +142,21 @@ const FILES={
 "src/assets/img/ui/tanda-x.webp":"i0Nmdo/Bb5gdZ6jLGisIsD777JrSZvXARvpT7GLp1oQ=",
 "src/assets/img/ui/tentang.webp":"NgdpAgKEjOCLANZYR3JlWPQfmJIrNmn8L9HwDnsBszA=",
 "src/assets/img/ui/undo.webp":"0sgTUV0TCy56Rv5b2UM9cgLL+sf7UkcXjyo/CVEkb0I=",
-"src/css/style.css":"pQ6CcC2SQAO72Fq4vTPfr5Mdu0KCvte0WC3KP7WvZWA=",
+"src/css/style.css":"I8RkB2YPT8N0zs8mrSMX/VF6UvzDiXJloBWHMguEbiY=",
 "src/data/floors.js":"g72td2mfioM+l9ofncKj1rkEjBJ9W2nWSsI2rV/hr3s=",
 "src/data/levels.js":"AS4stgCEa9sTz1cdIKVhCvRYi6yBzqCIRFcTxURVpAk=",
 "src/data/tiers.js":"QMIVAIrsYop+5ZSV5myN1ifKmwd5q0+kd0us2RxsZmE=",
 "src/js/a11y.js":"+cN12ICSQQwmZAeuTnniGq6TY5WHCSrl/lFAZfrbGko=",
 "src/js/audio.js":"PRjXOdydSNhguJj5uoPoAaL2RhaLOfz0JuVhciFwdZM=",
-"src/js/backup.js":"oswI+nNiddLaA6Dl4JmsL8WoqU1DCKVkQETvllbJizc=",
+"src/js/backup.js":"ccKcuowzMUA5bXiuZk3t++COjcf0AZI1EGmj1fEVLPQ=",
+"src/js/daily.js":"wcpoiKOT0FzHJ9+9gFZa9CifP2JmQQmmYL8/JSWeoZg=",
 "src/js/difficulty.js":"0luiL5CvKkD2DviXmlrEqZLIj1Dx9UwCulBqulrd8u8=",
 "src/js/engine.js":"N6GTU9WOf+W7bsGMEDvi9zuvS+50QdQMTxcTLjHPZWM=",
 "src/js/generator.js":"ULdFWwnUWG3S3Jd2bg2wmS0Pvyrucr62XMpBuyJJPQk=",
 "src/js/pwa.js":"9A6o6ZoPG9aIQwvxY2mKSeIcNscvtJbnysjouwJO4h0=",
-"src/js/router.js":"7LfhvvSvat15Fao3iEq+6XH6SUSGuCkHGkAUBeRxauY=",
+"src/js/router.js":"IG2EjFcDhWiGVNWmigCKDjnhWM0W2yQyJXohar+uUHY=",
 "src/js/savegame.js":"hrjCDmQCsX+ORhy+Mx0NiaoNTlTHE7zvo5t1NSJev/4=",
-"src/js/ui.js":"hYQvPjtX/hikz/INz1Tt1wwzwmmEPqBA0A2187XIJeo="
+"src/js/ui.js":"JKkqFw3dykVIqaOptzn7WZnydhbx/rs2gd9tOpBP6DA="
 };
 /* FILES:selesai */
 const BASE=new URL('./',self.location).href;

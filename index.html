@@ -35,6 +35,7 @@
     <p class="menuSub">Puzzle deduksi misteri pembunuhan</p>
     <nav class="menuList">
       <button class="mbtn pri" id="menuStart"><img class="ico" src="src/assets/img/ui/main.webp" alt="" aria-hidden="true">Mulai</button>
+      <button class="mbtn daily" id="menuDaily"><img class="ico" src="src/assets/img/ui/intro-kasus.webp" alt="" aria-hidden="true">Kasus Harian<small id="dailySt"></small></button>
       <button class="mbtn" data-go="levels"><img class="ico" src="src/assets/img/ui/pilih-kasus.webp" alt="" aria-hidden="true">Pilih Kasus</button>
       <button class="mbtn" data-go="special">Mode Khusus</button>
       <button class="mbtn" id="menuSettings"><img class="ico" src="src/assets/img/ui/pengaturan.webp" alt="" aria-hidden="true">Pengaturan</button>
@@ -103,7 +104,7 @@
 
   <div class="sp-card">
     <h3>Data</h3>
-    <p class="sp-note">Reset progres menghapus status selesai, skor, waktu terbaik, dan permainan yang belum selesai di semua kasus. Pengaturan di atas tidak ikut dihapus.</p>
+    <p class="sp-note">Reset progres menghapus status selesai, skor, waktu terbaik, dan permainan yang belum selesai di semua kasus, termasuk Kasus Harian. Pengaturan di atas tidak ikut dihapus.</p>
     <button class="btn danger" id="resetProgBtn">Reset progres</button>
   </div>
 </div></section>
@@ -181,6 +182,7 @@
 <script src="src/js/engine.js"></script>
 <script src="src/js/generator.js"></script>
 <script src="src/js/difficulty.js"></script>
+<script src="src/js/daily.js"></script>
 <script src="src/js/audio.js"></script>
 <script src="src/js/router.js"></script>
 <script src="src/js/savegame.js"></script>
