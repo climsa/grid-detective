@@ -150,6 +150,8 @@ if (!wantId && !wantFile) {
   console.log(`Permainan tersimpan: ${saveStats.checks} pemeriksaan simpan & lanjut.`);
   const backupStats = require('./check-backup')(fail);
   console.log(`Cadangan progres: ${backupStats.checks} pemeriksaan ekspor & impor.`);
+  const dailyStats = require('./check-daily')(fail);
+  console.log(`Kasus Harian: ${dailyStats.days} hari jadwal, ${dailyStats.checks} pemeriksaan.`);
   const swStats = require('./make-sw').check(fail);
   console.log(`Main offline: ${swStats.files} berkas di daftar sw.js.`);
 }

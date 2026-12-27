@@ -221,6 +221,9 @@ svg{display:block}
    Teks gelap (#2b2950) tetap di atas 4.5:1 terhadap latar tombol yang sudah tercampur gambar
    (diukur di 360 px, lihat laporan commit). Hanya gaya tombol menu yang diubah. */
 .mbtn{width:100%;padding:13px 12px;border-radius:14px;font-family:var(--fH);font-size:20px;text-align:center;background:rgba(220,217,236,.7);color:#2b2950;box-shadow:0 5px 0 #9f9bbd;transition:transform .08s}
+.mbtn.daily{background:rgba(255,217,90,.85);box-shadow:0 5px 0 #a87a12}
+.mbtn.daily small{display:block;margin-top:3px;font:600 13px var(--fB)}
+.mbtn.daily.done{background:rgba(142,229,154,.75);box-shadow:0 5px 0 #22743a}
 .mbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #9f9bbd}
 .mbtn.pri{background:rgba(142,229,154,.75);color:#2b2950;box-shadow:0 5px 0 #22743a;text-shadow:0 1px 0 rgba(255,255,255,.35)}
 .hdrSpacer{width:48px;flex:none}

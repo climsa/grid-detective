@@ -99,10 +99,19 @@ const caseLevel=idx=>SET.random&&caseTier(idx)?caseTier(idx).level:measure(LEVEL
 const tierTag=n=>`<b class="tier t${n}">${DIFF_NAME[n]}</b>`;
 /* Permainan yang sedang berjalan (bentuk data & pemeriksaan: savegame.js). Disimpan setelah tiap langkah, dan saat halaman disembunyikan. */
 const loadGames=()=>readGames(store.get('games',null));
+/* Kasus Harian (aturan & bentuk data: daily.js). S.daily = tanggalnya, atau null untuk kasus biasa. Permainannya disimpan terpisah,
+   jadi tidak menimpa permainan kasus biasa yang sama. */
+const today=()=>dayKey(Date.now());
+const loadDaily=()=>cleanDaily(store.get('daily',null));
+const saveDaily=d=>store.set('daily',d);
+const dailyGame=day=>{const g=loadDaily().game;return g&&g.day===day?g:null;};
+const savedFor=(id,daily)=>daily?dailyGame(daily):loadGames()[id];
+function dropSaved(){if(S.daily){if(dailyGame(S.daily))saveDaily(Object.assign(loadDaily(),{game:null}));}else dropGame(S.lv.id);}
 function saveGame(){ // hanya bila sudah dimulai, belum selesai, dan pemain sudah melakukan sesuatu
   if(!S||!S.started||S.done||S.lv.practice)return;
   if(!S.dirty&&!(Object.keys(S.pos).length||S.marks.size||Object.keys(S.notes).length||S.hints||S.score<BASE_SCORE[S.level]))return;
   S.dirty=true;
+  if(S.daily){saveDaily(Object.assign(loadDaily(),{game:Object.assign({day:S.daily},packGame(S,playedMs()))}));return;}
   const g=loadGames();g[S.lv.id]=packGame(S,playedMs());store.set('games',{v:GAME_V,games:g});
 }
 function dropGame(id){const g=loadGames();if(!(id in g))return;delete g[id];store.set('games',{v:GAME_V,games:g});}
@@ -110,7 +119,7 @@ function dropGame(id){const g=loadGames();if(!(id in g))return;delete g[id];stor
    sebelum kasus pertamanya (showWelcome). Penanda 'dgrid:welcomed'; 'last' baru dicatat setelah sambutan ditutup. */
 let welcomed=store.get('welcomed',false)===true||(P=>P.last!==null||Object.keys(P.cases).length>0)(loadProg())||Object.keys(loadGames()).length>0;
 function setWelcomed(){welcomed=true;store.set('welcomed',true);}
-function saveLast(){if(S.lv.practice||!welcomed)return;const P=loadProg();P.last=S.lv.id;saveProg(P);}
+function saveLast(){if(S.lv.practice||S.daily||!welcomed)return;const P=loadProg();P.last=S.lv.id;saveProg(P);}
 /* Waktu bermain: S.ms terkumpul + potongan yang sedang berjalan sejak S.t0 (null = jeda).
    Jalan hanya bila permainan sudah dimulai, layar permainan tampil, dan halaman terlihat. */
 const playedMs=()=>S.ms+(S.t0===null?0:Math.max(0,Date.now()-S.t0));
@@ -121,9 +130,10 @@ function syncTimer(){
   else if(S.t0!==null){S.ms=playedMs();S.t0=null;saveGame();}
   $('timer').textContent=fmt(elapsed());
 }
-/* seed: kode kasus tertentu (tautan/kode teman), atau FIXED untuk clue tetap. fresh: abaikan permainan tersimpan dan buat susunan baru. */
-function startLevel(idx,seed,fresh){
-  const saved=fresh?null:loadGames()[LEVELS[idx].id],use=savedCodeOk(saved)&&(seed===undefined||saved.code===(seed||null))?saved:null;
+/* seed: kode kasus tertentu (tautan/kode teman), atau FIXED untuk clue tetap. fresh: abaikan permainan tersimpan dan buat susunan baru.
+   daily: tanggal bila ini Kasus Harian (lewat startDaily). */
+function startLevel(idx,seed,fresh,daily){
+  const saved=fresh?null:savedFor(LEVELS[idx].id,daily),use=savedCodeOk(saved)&&(seed===undefined||saved.code===(seed||null))?saved:null;
   if(LEVELS[idx].practice)seed=undefined; // latihan selalu memakai clue tetap
   const asked=seed;
   let lv=LEVELS[idx],sol=validLevels[idx],code=null,fellBack=false;
@@ -134,15 +144,15 @@ function startLevel(idx,seed,fresh){
     if(g){lv=Object.assign({},lv,{people:g.people});sol=g.sol;}else{code=null;fellBack=true;}
   }
   const b=buildBoard(lv),level=(measure(lv)||{level:2}).level; // tingkat susunan ini (bukan target kasus): menentukan skor awal & rekor waktu
-  S={idx,lv,b,sol,code,level,pos:{},marks:new Set(),notes:{},sel:null,focus:null,mode:'place',undo:[],redo:[],
+  S={idx,lv,b,sol,code,level,daily:daily||null,pos:{},marks:new Set(),notes:{},sel:null,focus:null,mode:'place',undo:[],redo:[],
      hints:0,score:BASE_SCORE[level],wrong:0,t0:null,ms:0,started:false,dirty:false,done:false,phase:1};
   if(use){
     const g=sol&&code===use.code?unpackGame(use,lv,b,{hints:MAX_HINTS,score:Math.max(...BASE_SCORE)}):null; // batas umum: simpanan lama memakai skor awal 1500 untuk semua tingkat
-    if(!g){dropGame(lv.id);startLevel(idx,asked,true);return;} // rusak, atau kasusnya sudah berubah: mulai dari awal
+    if(!g){dropSaved();startLevel(idx,asked,true,daily);return;} // rusak, atau kasusnya sudah berubah: mulai dari awal
     Object.assign(S,g,{dirty:true});
   }
   $('caseName').firstChild.textContent=lv.title;
-  $('caseSub').textContent=caseLabel(idx)+(code?' · Kode '+code:' · '+lv.location);
+  $('caseSub').textContent=(daily?'Kasus Harian':caseLabel(idx))+(code?' · Kode '+code:' · '+lv.location);
   document.documentElement.style.setProperty('--cell',cellSize(b.C)+'px');
   $('frame').classList.toggle('noAxis',!SET.axis);
   setMode('place');renderAll();applyBoardSize(); // applyBoardSize: kelas zoom + tombol Perbesar/Perkecil papan
@@ -153,6 +163,12 @@ function startLevel(idx,seed,fresh){
   if(fellBack)setTimeout(()=>toast('Susunan acak gagal dibuat, kasus ini memakai clue tetap.',4500),400); // jarang; jangan diam-diam
   navTo(gameHash(),pushNext?'push':'replace');pushNext=false; // alamat kasus (+ kode) = tautan langsung
 }
+let dailyMemo={}; // susunan satu hari cukup dihitung sekali
+function startDaily(day,fresh){
+  if(dailyMemo.day!==day)dailyMemo=Object.assign({day},dailyCase(day,MAIN_IDX.map(i=>LEVELS[i].id)));
+  startLevel(LEVELS.findIndex(l=>l.id===dailyMemo.id),dailyMemo.code,fresh,day);
+}
+const restart=()=>S.daily?startDaily(S.daily,true):startLevel(S.idx,undefined,true);
 function renderAll(){renderBoard();renderCards();renderClue();renderBar();renderCoach();}
 /* Pemandu kasus latihan (lv.coach): langkah pertama yang orangnya belum di kotak yang benar. */
 function renderCoach(){
@@ -414,6 +430,10 @@ function accuse(){
    Alibi diberi keterangan "sebelum kejadian": banyak alibi menyebut ruangan yang berbeda dari posisi orang itu di papan
    (posisi diacak tiap main), jadi tidak boleh terbaca sebagai posisi saat kejadian. */
 function storyBox(label,text){return text?`<div class="story"><p><b>${label}:</b> ${text.charAt(0).toUpperCase()+text.slice(1)}</p></div>`:'';}
+const solvedHTML=(p,room,secs)=>`<h2>Kasus terpecahkan!</h2>
+    <p><b>${p.name}</b> (${p.role}) adalah pelakunya — hanya dia yang berdua dengan korban di <b>${room}</b>.</p>
+    ${storyBox(`Rahasia ${p.name}`,p.story&&p.story.rahasia)}
+    <div class="stats"><div><b>${S.score.toLocaleString('id-ID')}</b>Skor</div><div><b>${fmt(secs)}</b>Waktu</div><div><b>${S.hints}</b>Bantuan</div></div>`;
 function verdict(id){
   const {lv,b,sol}=S,p=lv.people.find(x=>x.id===id);
   if(id!==sol.murderer){
@@ -422,10 +442,11 @@ function verdict(id){
       <div class="row"><button class="btn pri" id="again">Tuduh lagi</button></div>`);
     $('again').onclick=accuse;return;
   }
-  sfx('selesai');S.done=true;syncTimer();dropGame(lv.id);
+  sfx('selesai');S.done=true;syncTimer();dropSaved();
   const secs=elapsed();
   const vp=S.pos[lv.people.find(x=>x.victim).id],room=lv.roomInfo[b.cells[vp[0]][vp[1]].room].name;
   if(lv.practice){practiceDone(p,room);return;}
+  if(S.daily){dailyDone(p,room,secs);return;}
   const P=loadProg(),prev=P.cases[lv.id]||{};
   const lvl=S.level,old=(prev.times||{})[lvl],record=old!==undefined&&secs<old; // rekor waktu hanya dibandingkan dengan tingkat yang sama
   const times=Object.assign({},prev.times,{[lvl]:old===undefined?secs:Math.min(old,secs)});
@@ -434,10 +455,7 @@ function verdict(id){
   const isMain=MAIN_IDX.includes(S.idx),after=nextAfter(S.idx),nextIdx=after!==undefined||!isMain?after:nextCaseIdx();
   const hasNext=nextIdx!==undefined,allDone=isMain&&!hasNext;
   renderBar();
-  openModal(`<h2>Kasus terpecahkan!</h2>
-    <p><b>${p.name}</b> (${p.role}) adalah pelakunya — hanya dia yang berdua dengan korban di <b>${room}</b>.</p>
-    ${storyBox(`Rahasia ${p.name}`,p.story&&p.story.rahasia)}
-    <div class="stats"><div><b>${S.score.toLocaleString('id-ID')}</b>Skor</div><div><b>${fmt(secs)}</b>Waktu</div><div><b>${S.hints}</b>Bantuan</div></div>
+  openModal(`${solvedHTML(p,room,secs)}
     <p id="bestTime" style="font-size:14px">${record?`<b>Rekor waktu baru!</b> Sebelumnya ${fmt(old)}`:`Waktu terbaik: <b>${fmt(times[lvl])}</b>`} (tingkat ${DIFF_NAME[lvl]})</p>
     ${allDone?`<p id="allDone"><b>Semua ${MAIN_IDX.length} kasus selesai.</b> Hebat, Detektif!${SPECIAL_IDX.length?' Masih ada tantangan di Mode Khusus.':''}</p>`:''}
     <button class="btn shareBtn" id="shareBtn">Bagikan ke teman${S.code?` (kode ${S.code})`:''}</button>
@@ -451,16 +469,33 @@ function verdict(id){
   $('listBtn').onclick=()=>{closeModal();goBack(gameOrigin==='special'?'#/khusus':'#/kasus');};
 }
 
+/* Kasus Harian selesai: dicatat di dgrid:daily, tidak mengubah progres kasus biasa. Selesai lewat tengah malam tetap tercatat di tanggalnya. */
+const dailyResult=d=>`skor <b>${d.score.toLocaleString('id-ID')}</b>, waktu <b>${fmt(d.secs)}</b>`;
+function dailyDone(p,room,secs){
+  const day=S.daily,D=loadDaily(),old=D.days[day],late=day!==today();
+  if(!old){D.days[day]={score:S.score,secs,level:S.level};saveDaily(D);}
+  renderBar();
+  openModal(`${solvedHTML(p,room,secs)}
+    <p id="dailyNote">${old?`Hasil yang tercatat tetap yang pertama: ${dailyResult(old)}.`:`Hasil ini tercatat untuk Kasus Harian ${dayLabel(day)}.`}${late?'':' Kasus baru tiba pukul 00.00 WIB.'}</p>
+    <button class="btn shareBtn" id="shareBtn">Bagikan ke teman</button>
+    <div class="row">${late?'<button class="btn pri" id="nextBtn">Kasus hari ini</button>':''}<button class="btn${late?'':' pri'}" id="menuBtn">Menu utama</button><button class="btn" id="listBtn">Daftar kasus</button></div>`);
+  $('shareBtn').onclick=()=>shareCase({score:S.score,secs});
+  if(late)$('nextBtn').onclick=()=>{closeModal();startDaily(today());};
+  $('menuBtn').onclick=()=>{closeModal();goBack('#/');};
+  $('listBtn').onclick=()=>{closeModal();goBack('#/kasus');};
+}
+
 /* ---------- bagikan kasus: tautan memuat id kasus + kode susunan, jadi teman mendapat posisi dan clue yang sama ---------- */
 function shareUrl(){
   // dari file:// tautan ke berkas sendiri tidak berguna bagi teman: pakai alamat resmi (og:url di index.html)
   const base=/^https?:$/.test(location.protocol)?location.origin+location.pathname.replace(/index\.html$/,''):document.querySelector('meta[property="og:url"]').content;
-  return base+hashFor({screen:'game',id:S.lv.id,code:S.code===null?FIXED:S.code});
+  return base+hashFor(S.daily?{screen:'daily',day:S.daily}:{screen:'game',id:S.lv.id,code:S.code===null?FIXED:S.code});
 }
 async function shareCase(result){ // result: {score,secs} bila kasus sudah selesai; pelakunya tidak pernah disebut
-  const url=shareUrl(),text=result
-    ?`Aku memecahkan "${S.lv.title}" di Detektif Grid: skor ${result.score.toLocaleString('id-ID')}, waktu ${fmt(result.secs)} (tingkat ${DIFF_NAME[S.level]}). Bisa lebih baik? Susunannya sama persis:`
-    :`Siapa pelakunya? Pecahkan "${S.lv.title}" di Detektif Grid. Susunannya sama persis dengan punyaku:`;
+  const url=shareUrl(),text=S.daily?`Kasus Harian Detektif Grid, ${dayLabel(S.daily)}. ${result?`Skorku ${result.score.toLocaleString('id-ID')}, waktu ${fmt(result.secs)}. Bisa lebih baik?`:'Siapa pelakunya?'} Semua pemain mendapat susunan yang sama:`
+    :result
+      ?`Aku memecahkan "${S.lv.title}" di Detektif Grid: skor ${result.score.toLocaleString('id-ID')}, waktu ${fmt(result.secs)} (tingkat ${DIFF_NAME[S.level]}). Bisa lebih baik? Susunannya sama persis:`
+      :`Siapa pelakunya? Pecahkan "${S.lv.title}" di Detektif Grid. Susunannya sama persis dengan punyaku:`;
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){ // HP: menu berbagi bawaan (WhatsApp dll.)
     try{await navigator.share({title:'Detektif Grid',text,url});return;}catch(e){if(e.name==='AbortError')return;} // dibatalkan pemain
   }
@@ -469,14 +504,14 @@ async function shareCase(result){ // result: {score,secs} bila kasus sudah seles
 }
 
 /* Latihan selesai: tidak dicatat di progres. Lanjut ke kasus yang tadi dibuka pemain baru, atau kasus berikutnya yang belum selesai. */
-let afterPractice=null; // {idx,code}: kasus yang ditunda saat memilih latihan dari sambutan
+let afterPractice=null; // {idx,code,daily}: kasus yang ditunda saat memilih latihan dari sambutan
 function practiceDone(p,room){
   const next=afterPractice||(i=>i===undefined?null:{idx:i})(startCaseIdx());
   renderAll();
   openModal(`<h2>Latihan selesai!</h2><p><b>${p.name}</b> pelakunya, karena hanya dia yang berdua dengan korban di <b>${room}</b>.</p>
     <p>Kasus lain memakai aturan yang sama dengan denah lebih besar. Kalau buntu, pakai Bantuan (kaca pembesar).</p>
-    <div class="row"><button class="btn" id="listBtn">Daftar kasus</button>${next?`<button class="btn pri" id="nextBtn">Main ${caseLabel(next.idx)}</button>`:''}</div>`);
-  if(next)$('nextBtn').onclick=()=>{afterPractice=null;closeModal();startLevel(next.idx,next.code);};
+    <div class="row"><button class="btn" id="listBtn">Daftar kasus</button>${next?`<button class="btn pri" id="nextBtn">Main ${next.daily?'Kasus Harian':caseLabel(next.idx)}</button>`:''}</div>`);
+  if(next)$('nextBtn').onclick=()=>{afterPractice=null;closeModal();if(next.daily)startDaily(next.daily);else startLevel(next.idx,next.code);};
   $('listBtn').onclick=()=>{afterPractice=null;closeModal();goBack('#/kasus');};
 }
 function hint(){ // petunjuk bertahap per karakter, dari umum ke kotak pasti (logika di engine.js: hintFor)
@@ -510,7 +545,7 @@ function showWelcome(){
     <p>Mau coba kasus latihan dulu?</p>
     <div class="row"><button class="btn" id="skipBtn">Langsung main</button><button class="btn pri" id="practiceBtn">Main latihan</button></div>`,true);
   $('skipBtn').onclick=()=>{setWelcomed();saveLast();showIntro();};
-  $('practiceBtn').onclick=()=>{setWelcomed();afterPractice={idx:S.idx,code:S.code===null?FIXED:S.code};startLevel(PRACTICE_IDX);};
+  $('practiceBtn').onclick=()=>{setWelcomed();afterPractice={idx:S.idx,code:S.code===null?FIXED:S.code,daily:S.daily};startLevel(PRACTICE_IDX);};
 }
 function showResume(){
   const {lv}=S;
@@ -518,19 +553,20 @@ function showResume(){
     <div class="stats"><div><b>${Object.keys(S.pos).length}/${lv.people.length}</b>Ditempatkan</div><div><b>${S.score.toLocaleString('id-ID')}</b>Skor</div><div><b>${fmt(elapsed())}</b>Waktu</div></div>
     <div class="row"><button class="btn" id="freshBtn">Mulai baru</button><button class="btn pri" id="resumeBtn">Lanjutkan</button></div>`,true);
   $('resumeBtn').onclick=startPlay;
-  $('freshBtn').onclick=()=>startLevel(S.idx,undefined,true);
+  $('freshBtn').onclick=restart;
 }
 function showIntro(){
-  const {lv}=S;
-  openModal(`<div class="det"><div class="f">${IC.detective}</div><div><h2 style="margin:0">${lv.title}</h2><span style="color:#b9b3ff;font-weight:600;font-size:13px">${caseLabel(S.idx)} · ${lv.location}</span></div></div>
+  const {lv}=S,done=S.daily&&loadDaily().days[S.daily];
+  openModal(`<div class="det"><div class="f">${IC.detective}</div><div><h2 style="margin:0">${lv.title}</h2><span style="color:#b9b3ff;font-weight:600;font-size:13px">${S.daily?'Kasus Harian · '+dayLabel(S.daily):caseLabel(S.idx)+' · '+lv.location}</span></div></div>
     <p>${lv.intro}</p>
     ${lv.story?`<div class="story"><p><b>Latar:</b> ${lv.story.latar}</p><p><b>Motif:</b> ${lv.story.motif}</p></div>`:''}
     <p style="font-size:14px">${lv.people.length-1} tersangka · ${Object.keys(lv.roomInfo).length} ruangan · denah ${lv.rooms.length}×${lv.rooms[0].length} · tingkat <b>${DIFF_NAME[S.level]}</b> · skor awal ${BASE_SCORE[S.level].toLocaleString('id-ID')}</p>
-    ${S.code?`<div class="codeBox"><div><small>Kode kasus</small><b>${S.code}</b></div><button class="btn" id="rerollBtn">🎲 Acak lagi</button></div>
+    ${S.daily?`<p class="note" id="dailyNote">Semua pemain mendapat susunan yang sama. ${done?`Kamu sudah menyelesaikannya: ${dailyResult(done)}. Bermain lagi tidak mengubah hasil ini.`:'Hasil pertamamu yang dicatat.'} Kasus baru tiba pukul 00.00 WIB.</p>`
+    :S.code?`<div class="codeBox"><div><small>Kode kasus</small><b>${S.code}</b></div><button class="btn" id="rerollBtn">🎲 Acak lagi</button></div>
     <div class="codeIn"><input id="codeInput" inputmode="numeric" maxlength="6" placeholder="Punya kode dari teman?"><button class="btn" id="useCode">Pakai</button></div>`:''}
-    ${loadGames()[lv.id]?'<p class="note" id="replaceNote">Permainan tersimpan untuk kasus ini diganti begitu kamu membuat langkah pertama.</p>':''}
+    ${savedFor(lv.id,S.daily)?'<p class="note" id="replaceNote">Permainan tersimpan untuk kasus ini diganti begitu kamu membuat langkah pertama.</p>':''}
     <div class="row"><button class="btn" id="rulesBtn">Aturan</button><button class="btn pri" id="goBtn">Mulai</button></div>`,true);
-  if(S.code){
+  if(S.code&&!S.daily){
     $('rerollBtn').onclick=()=>startLevel(S.idx,undefined,true);
     $('useCode').onclick=()=>{const v=+$('codeInput').value.trim();if(!(v>=100000&&v<=999999)){toast('Kode harus 6 angka');return;}startLevel(S.idx,v);};
   }
@@ -551,7 +587,8 @@ function helpHTML(){return `${rulesHTML()}
       <li>Penghapus: ketuk orang/tanda X untuk menghapusnya.</li>
       <li><b>Skor awal</b> mengikuti tingkat: Mudah ${BASE_SCORE[1].toLocaleString('id-ID')}, Sedang ${BASE_SCORE[2].toLocaleString('id-ID')}, Sulit ${BASE_SCORE[3].toLocaleString('id-ID')}. Waktu terbaik dicatat terpisah untuk tiap tingkat dan tidak memengaruhi skor.</li>
       <li>${IC.lens} Bantuan bertahap (maks. ${MAX_HINTS} ketukan): petunjuk arah dulu (−${PEN.hint[1]} skor tiap ketukan), lalu makin jelas sampai kotak pasti (−${PEN.hint[2]}). Membatalkan (undo) tidak mengembalikan Bantuan yang sudah dipakai maupun skornya. ${IC.check} Selidiki mengurangi ${PEN.check} skor jika belum tepat; menuduh orang yang salah mengurangi ${PEN.accuse}.</li>
-      <li>Ketuk benda untuk melihat namanya.</li></ul>
+      <li>Ketuk benda untuk melihat namanya.</li>
+      <li><b>Kasus Harian</b>: satu susunan baru tiap hari pukul 00.00 WIB, sama untuk semua pemain. Hasil pertamamu yang dicatat.</li></ul>
     `;}
 function showHelp(fromIntro){
   openModal(`<h2>Aturan main</h2>${helpHTML()}<div class="row"><button class="btn pri" id="okBtn">Mengerti</button></div>`,true);
@@ -587,10 +624,10 @@ function closeSettings(){
   if(setFrom==='game'&&S){applyBoardSize();renderAll();}
 }
 function resetProgress(){
-  openModal(`<h2>Reset progres?</h2><p>Status selesai, skor, waktu terbaik, dan permainan yang belum selesai di semua kasus akan dihapus. Pengaturan tidak ikut dihapus. Tindakan ini tidak bisa dibatalkan.</p>
+  openModal(`<h2>Reset progres?</h2><p>Status selesai, skor, waktu terbaik, dan permainan yang belum selesai di semua kasus, termasuk Kasus Harian, akan dihapus. Pengaturan tidak ikut dihapus. Tindakan ini tidak bisa dibatalkan.</p>
     <div class="row"><button class="btn" id="mClose">Batal</button><button class="btn danger" id="yes">Hapus progres</button></div>`);
   $('mClose').onclick=closeModal;
-  $('yes').onclick=()=>{S=null;saveProg(emptyProg());store.set('games',{v:GAME_V,games:{}});closeModal();toast('Progres sudah direset');};
+  $('yes').onclick=()=>{S=null;saveProg(emptyProg());store.set('games',{v:GAME_V,games:{}});saveDaily(emptyDaily());closeModal();toast('Progres sudah direset');};
 }
 /* ---------- cadangan progres (bentuk data & aturan gabung: backup.js) ---------- */
 const BACKUP_ERR={bukan:'Ini bukan cadangan Detektif Grid, atau isinya tidak lengkap.',versi:'Cadangan ini dibuat oleh versi game yang berbeda. Muat ulang game ini, lalu coba lagi.',besar:'Berkas ini terlalu besar untuk cadangan Detektif Grid.'};
@@ -606,8 +643,8 @@ async function saveBackupFile(text){
   toast('Cadangan disimpan: '+name,3500);
 }
 function showExport(){
-  const text=JSON.stringify(packBackup(loadProg(),{v:GAME_V,games:loadGames()}));
-  openModal(`<h2>Simpan cadangan</h2><p>Berisi kasus yang selesai, skor, waktu, dan permainan yang belum selesai. Simpan berkasnya, atau salin teksnya lalu kirim ke diri sendiri.</p>
+  const text=JSON.stringify(packBackup(loadProg(),{v:GAME_V,games:loadGames()},loadDaily()));
+  openModal(`<h2>Simpan cadangan</h2><p>Berisi kasus yang selesai, skor, waktu, hasil Kasus Harian, dan permainan yang belum selesai. Simpan berkasnya, atau salin teksnya lalu kirim ke diri sendiri.</p>
     <textarea class="backupText" id="buText" readonly aria-label="Teks cadangan"></textarea>
     <div class="row"><button class="btn" id="buCopy">Salin teks</button><button class="btn pri" id="buFile">Simpan berkas</button></div>
     <div class="row"><button class="btn" id="mClose">Tutup</button></div>`);
@@ -629,13 +666,15 @@ function importBackup(text){ // -> null bila berhasil, atau pesan kesalahan
   const r=readBackup(text,PROG_V,GAME_V);if(r.error)return BACKUP_ERR[r.error];
   const ids=LEVELS.filter(l=>!l.practice).map(l=>l.id);
   const m=mergeBackup({progress:loadProg(),games:loadGames()},r.data,ids,{score:Math.max(...BASE_SCORE),time:1e7},savedGameOk);
-  saveProg(m.progress);store.set('games',{v:GAME_V,games:m.games});
+  const ids40=MAIN_IDX.map(i=>LEVELS[i].id),dm=mergeDaily(loadDaily(),r.data.daily,today(),g=>{const c=dailyCase(g.day,ids40);return g.code===c.code&&savedGameOk(c.id,g);});
+  saveProg(m.progress);store.set('games',{v:GAME_V,games:m.games});saveDaily(dm.daily);
   if(JSON.stringify(loadProg())!==JSON.stringify(m.progress))return 'Progres tidak bisa disimpan. Penyimpanan browser penuh atau diblokir.';
   setWelcomed();
-  if(S&&m.sum.games.includes(S.lv.id))S=null; // kasus yang sedang terbuka (belum ada langkah) dimuat ulang dari cadangan
+  if(S&&(S.daily?dm.game&&S.daily===today():m.sum.games.includes(S.lv.id)))S=null; // kasus yang sedang terbuka (belum ada langkah) dimuat ulang dari cadangan
   const s=m.sum,L=[];
   if(s.cases)L.push(`${s.cases} kasus diperbarui.`);
-  if(s.games.length)L.push(`${s.games.length} permainan yang belum selesai ditambahkan.`);
+  if(dm.days)L.push(`${dm.days} hasil Kasus Harian ditambahkan.`);
+  const ng=s.games.length+(dm.game?1:0);if(ng)L.push(`${ng} permainan yang belum selesai ditambahkan.`);
   if(!L.length)L.push('Semua isi cadangan sudah ada di perangkat ini.');
   if(s.kept)L.push(`${s.kept} permainan yang sedang berjalan di perangkat ini dipertahankan.`);
   openModal(`<h2>Cadangan dipulihkan</h2><p id="buDone">${L.join(' ')}</p><div class="row"><button class="btn pri" id="mClose">Selesai</button></div>`);
@@ -677,6 +716,7 @@ function go(name,noNav){ // noNav: dipanggil dari riwayat/alamat; permainan ('ga
   if(!SCREENS[name])return;
   closeModal();
   Object.entries(SCREENS).forEach(([k,id])=>$(id).classList.toggle('show',k===name));
+  if(name==='menu')renderDaily();
   if(name==='levels')renderLevels();
   if(name==='special')renderSpecial();
   window.scrollTo(0,0);
@@ -697,7 +737,7 @@ function navTo(h,mode){
   }catch(e){/* riwayat tidak tersedia */}
 }
 // clue tetap saat mode acak aktif (dari tautan teman): ditulis di alamat, supaya muat ulang tidak mengacak
-const gameHash=()=>hashFor({screen:'game',id:S.lv.id,code:S.code===null&&SET.random&&!S.lv.practice?FIXED:S.code});
+const gameHash=()=>S.daily?hashFor({screen:'daily',day:S.daily}):hashFor({screen:'game',id:S.lv.id,code:S.code===null&&SET.random&&!S.lv.practice?FIXED:S.code});
 const originHash=()=>gameOrigin==='help'?'#/aturan':gameOrigin==='special'?'#/khusus':gameOrigin==='levels'?'#/kasus':'#/';
 function goBack(target){
   if(history.state&&history.state.prev===target){history.back();return;}
@@ -705,22 +745,34 @@ function goBack(target){
 }
 /* tampilkan layar menurut alamat tanpa menambah riwayat (saat load dan popstate); alamat tak dikenal/terkunci -> menu */
 function resolveRoute(h){
-  const r=parseHash(h);if(r.screen!=='game')return {r};
+  let r=parseHash(h);
+  if(r.screen==='daily'){
+    const now=today(),day=r.day||now;if(!isDay(day)||day>now)return {r:{screen:'menu'}};
+    if(day===now||dailyGame(day)||(S&&S.daily===day))return {r:{screen:'daily',day}};
+    const c=dailyCase(day,MAIN_IDX.map(i=>LEVELS[i].id));r={screen:'game',id:c.id,code:c.code}; // sudah lewat: kasus biasa dengan susunan hari itu
+  }
+  if(r.screen!=='game')return {r};
   const idx=LEVELS.findIndex(l=>l.id===r.id),special=SPECIAL_IDX.includes(idx);
   return idx<0||!(special||idx===PRACTICE_IDX||MAIN_IDX.includes(idx))||!isOpenCase(idx)?{r:{screen:'menu'}}:{r,idx,special};
 }
 function applyRoute(h){
   const {r,idx,special}=resolveRoute(h);
+  if(r.screen==='daily'){
+    gameOrigin='menu';go('game',true);
+    if(S&&S.daily===r.day){document.documentElement.style.setProperty('--cell',cellSize(S.b.C)+'px');renderAll();if(!S.started&&!S.done)showOpening();}
+    else startDaily(r.day);
+    return;
+  }
   if(r.screen==='game'){
     const prev=(history.state&&history.state.prev)||'';
     gameOrigin=special?'special':prev==='#/'?'menu':prev==='#/aturan'?'help':'levels';
-    if(S&&S.lv.id===r.id&&(r.code?S.code===r.code:S.code==null)){ // kasus yang sedang dimainkan: lanjutkan, jangan mulai ulang
+    if(S&&!S.daily&&S.lv.id===r.id&&(r.code?S.code===r.code:S.code==null)){ // kasus yang sedang dimainkan: lanjutkan, jangan mulai ulang
       go('game',true);document.documentElement.style.setProperty('--cell',cellSize(S.b.C)+'px');renderAll();
       if(!S.started&&!S.done)showOpening(); // dialog awal ikut tertutup saat pindah layar
     }else{go('game',true);startLevel(idx,r.code);}
     return;
   }
-  if(r.screen==='settings'){const pv=(history.state&&history.state.prev)||'';setFrom=S&&/^#\/kasus\/./.test(pv)?'game':'menu';syncSettingsUI();}
+  if(r.screen==='settings'){const pv=(history.state&&history.state.prev)||'';setFrom=S&&/^#\/(kasus\/.|harian)/.test(pv)?'game':'menu';syncSettingsUI();}
   go(r.screen,true);
   if(r.screen==='menu'&&curHash()!=='#/')navTo('#/','replace'); // hash tak dikenal dirapikan
 }
@@ -733,6 +785,14 @@ function caseCard(i,kind){
   const score=kind!=='done'?'':(pr.score?`<small>Skor ${pr.score.toLocaleString('id-ID')}</small>`:'')+(tm===undefined?'':`<small>Waktu ${fmt(tm)}</small>`);
   return `<button class="lv ${kind}" data-i="${i}"${kind==='locked'?' disabled':''}><div class="n">${caseNo(i)}</div><div class="t"><b>${lv.title}</b><span>${lv.location}</span><span>${lv.rooms.length}×${lv.rooms[0].length} · ${lv.people.length} orang</span>${kind==='locked'?'':tierTag(caseLevel(i))}</div><div class="st">${label}${score}</div></button>`;
 }
+/* Tombol Kasus Harian di menu: status hari ini. Diperbarui saat menu tampil dan saat hari berganti (lihat setInterval di bawah). */
+let dailyShown='';
+function renderDaily(){
+  const day=dailyShown=today(),D=loadDaily(),d=D.days[day];
+  $('menuDaily').classList.toggle('done',!!d);
+  $('dailySt').textContent=d?`✓ Selesai hari ini · skor ${d.score.toLocaleString('id-ID')}`:D.game&&D.game.day===day?'Belum selesai · lanjutkan':'Belum selesai hari ini';
+}
+function playDaily(){gameOrigin='menu';pushNext=true;go('game',true);startDaily(today());}
 function bindCards(el,from){el.querySelectorAll('.lv:not([disabled])').forEach(bt=>bt.onclick=()=>playCase(+bt.dataset.i,from));}
 function renderLevels(){
   const prog=loadProg().cases,el=$('levelList');
@@ -770,7 +830,7 @@ $('eraseBtn').onclick=()=>{setMode(S.mode==='erase'?'place':'erase');renderAll()
 $('undoBtn').onclick=()=>{const u=S.undo.pop();if(!u||S.done)return;S.redo.push(snap());restore(u);renderAll();};
 $('redoBtn').onclick=()=>{const u=S.redo.pop();if(!u||S.done)return;S.undo.push(snap());restore(u);renderAll();};
 $('resetBtn').onclick=()=>{
-  if(S.done){startLevel(S.idx);return;}
+  if(S.done){if(S.daily)restart();else startLevel(S.idx);return;}
   openModal(`<h2>Mulai ulang?</h2><p>Semua posisi, tanda X, dan catatan pensil akan dihapus. Skor dan waktu tidak berubah.</p>
     <div class="row"><button class="btn" id="mClose">Batal</button><button class="btn pri" id="yes">Kosongkan</button></div>`);
   $('mClose').onclick=closeModal;
@@ -809,13 +869,14 @@ window.addEventListener('pointermove',e=>{
 window.addEventListener('pointerup',()=>{if(!drag)return;drag=null;if(dragMoved){TR.classList.remove('drag');}});
 TR.addEventListener('click',e=>{if(dragMoved){e.stopPropagation();e.preventDefault();dragMoved=false;}},true); // drag bukan tap kartu
 $('modal').onclick=e=>{if(e.target.id==='modal'&&!modalLocked&&!(S&&S.done))closeModal();};
-setInterval(()=>{if(S&&!S.done)$('timer').textContent=fmt(elapsed());},1000);
+setInterval(()=>{if(dailyShown!==today())renderDaily();if(S&&!S.done)$('timer').textContent=fmt(elapsed());},1000);
 document.addEventListener('visibilitychange',syncTimer);
 window.addEventListener('pageshow',syncTimer);
 window.addEventListener('pagehide',saveGame);
 window.addEventListener('resize',applyBoardSize);
 $('zoomBtn').onclick=()=>setSetting('zoom',!SET.zoom);
 
+$('menuDaily').onclick=playDaily;renderDaily();
 /* layar awal: menu utama (scrMenu sudah tampil di index.html) */
 $('menuStart').onclick=()=>{const i=startCaseIdx();if(i===undefined)go('levels');else playCase(i,'menu');};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.classList.contains('back')?goBack('#/'):go(b.dataset.go));
